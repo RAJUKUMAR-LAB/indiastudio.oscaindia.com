@@ -9,12 +9,12 @@ const AUTH_MAX_FAILED_ATTEMPTS = 3;
 const ADMIN_BASE_LOCK_MS = 60 * 60 * 1000; // 1 hour on 3rd failed attempt
 const ADMIN_ESCALATION_MULTIPLIER = 3; // 3x per attempt/round after 3 attempts exhausted
 const ADMIN_MAX_STRIKES = 8;
-const ADMIN_LINK_CIPHER_KEY = "OSCA_INDIA_ADMIN_ROUTE_HMAC_V1";
-const ADMIN_SEC_STORAGE_KEY = "osca_admin_sec_v2";
-const ADMIN_SEC_COOKIE_NAME = "osca_adm_lk";
-const ADMIN_SEC_CACHE_NAME = "osca-sec-guard-v1";
-const ADMIN_SEC_CACHE_PATH = "/__osca_admin_sec_guard_v2__";
-const ADMIN_ACTIVE_WIN_KEY = "osca_admin_active_win_v1";
+const ADMIN_LINK_CIPHER_KEY = "INDIASTUDIO_ADMIN_ROUTE_HMAC_2026_V5";
+const ADMIN_SEC_STORAGE_KEY = "indstudio_admin_sec_v5";
+const ADMIN_SEC_COOKIE_NAME = "indstudio_adm_lk";
+const ADMIN_SEC_CACHE_NAME = "indstudio-sec-guard-v5";
+const ADMIN_SEC_CACHE_PATH = "/__indstudio_sec_guard_v5__";
+const ADMIN_ACTIVE_WIN_KEY = "indstudio_active_win_v5";
 function sha256Hex(str) { const bytes = new TextEncoder().encode(String(str || ""));
 const K = [
 0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1,
@@ -82,7 +82,7 @@ for (let i = 0; i < 32; i++) { out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16
 }
 return out;
 }
-const LEADER_LINK_CIPHER_KEY = "OSCA_INDIA_E2_LINK_AEAD_KEY_2026_V2";
+const LEADER_LINK_CIPHER_KEY = "INDIASTUDIO_E2_LINK_AEAD_KEY_2026_V5";
 const LEADER_TOKEN_PREFIX = "E2";
 const B64U_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 function bytesToBase64Url(bytes) { let out = "";
@@ -1399,12 +1399,18 @@ showToast("Admin security settings saved & applied across devices!", "success");
 /*************************************************************************
  * 1. CONSTANTS, PROMO DATA & LIVE SYSTEM DATE ENGINE
  *************************************************************************/
+const SITE_ISOLATION_ID = "indiastudio";
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",];
-const DB_NAME = "OscaIndiaPoliticalDB_Final";
+const DB_NAME = "OscaIndiaStudioDB_V2";
 const DB_VERSION = 3;
 const STORE_NAME = "politicalStore";
 const CONFIG_STORE = "configStore";
 const ASSETS_STORE = "assetsStore";
+const STATE_META_BACKUP_KEY = "indstudio_state_meta_v2";
+const LOCAL_SHARE_LS_PREFIX = "indstudio_local_share_";
+const GDRIVE_API_VER_LS_KEY = "indstudio_gdrive_api_v2";
+const GDRIVE_SITE_ID_LS_KEY = "indstudio_gdrive_site_id_v2";
+const ISOLATION_MIGRATION_LS_KEY = "is_isolated_storage_v2";
 const DEFAULT_LEADER_SLOTS = 500;
 const INITIAL_LEADER_LIMIT = 10;
 const BATCH_SIZE = 50;
@@ -1432,7 +1438,9 @@ const _S2 = [86, 97, 117, 108, 116, 35, 50, 48, 50, 54, 33, 88, 57];
 const _SEALED_PKT = [94, 150, 41, 59, 143, 232, 98, 254, 159, 117, 68, 185, 221, 113, 13, 181, 22, 36, 144, 20, 11, 10, 207, 147, 148, 47, 247, 56, 100, 13, 219, 206, 242, 136, 133, 132, 160, 19, 160, 149, 194, 115, 62, 152, 246, 225, 157, 17, 162, 183, 136, 115, 116, 114, 43, 76, 6, 38, 230, 44, 10, 36, 201, 144, 146, 130, 247, 240, 11, 87, 88, 116, 121, 240, 84, 238, 238, 13, 200, 190, 172, 132, 31, 223, 219, 146, 216, 25, 92, 237, 234, 214, 168, 44, 143, 90, 218, 188, 225, 164, 2, 203, 131, 39, 251, 138, 48, 173, 242, 153, 95, 159, 166, 81, 227, 155, 195, 155, 88, 133, 95, 31, 230, 118, 226, 218, 125, 18, 93, 200];
 
 function deriveMasterKey() {
-let k = sha256Hex(`${LEADER_LINK_CIPHER_KEY}|${ADMIN_LINK_CIPHER_KEY}|${_S1.join(",")}|${_S2.join(",")}`);
+const _VK1 = [79, 83, 67, 65, 95, 73, 78, 68, 73, 65, 95, 69, 50, 95, 76, 73, 78, 75, 95, 65, 69, 65, 68, 95, 75, 69, 89, 95, 50, 48, 50, 54, 95, 86, 50].map((c) => String.fromCharCode(c)).join("");
+const _VK2 = [79, 83, 67, 65, 95, 73, 78, 68, 73, 65, 95, 65, 68, 77, 73, 78, 95, 82, 79, 85, 84, 69, 95, 72, 77, 65, 67, 95, 86, 49].map((c) => String.fromCharCode(c)).join("");
+let k = sha256Hex(`${_VK1}|${_VK2}|${_S1.join(",")}|${_S2.join(",")}`);
 for (let r = 0; r < 16; r++) {
 k = sha256Hex(`${k}|osca_gd_kdf|${r}|${_S1[r % _S1.length] ^ _S2[r % _S2.length]}`);
 }
@@ -1817,7 +1825,43 @@ let chunkRenderFrameId = null;
 let fieldSyncDebounceTimer = null;
 let oscaWebsiteDeferredTimer = null;
 let oscaWebsiteObserver = null;
-let remoteApiVersion = Number(localStorage.getItem("osca_gdrive_api_version") || "1",);
+let remoteApiVersion = Number(localStorage.getItem(GDRIVE_API_VER_LS_KEY) || "1",);
+let remoteSiteId = String(localStorage.getItem(GDRIVE_SITE_ID_LS_KEY) || "");
+function runOneTimeSiteIsolationMigration() {
+try {
+if (localStorage.getItem(ISOLATION_MIGRATION_LS_KEY) === "1") return;
+[
+"osca_state_meta_backup",
+"is_state_meta_backup_v1",
+"osca_leader_pngs_fallback_v1",
+"is_leader_pngs_fallback_v1",
+"osca_purged_leaders_v1",
+"is_purged_leaders_v1",
+"osca_gdrive_api_version",
+"is_gdrive_api_version_v1",
+"is_gdrive_site_id_v1",
+"osca_auto_drive_scan_v1",
+"is_isolated_storage_v1",
+].forEach((legacyKey) => {
+try { localStorage.removeItem(legacyKey); } catch (_) {}
+});
+for (let i = localStorage.length - 1; i >= 0; i--) {
+const k = localStorage.key(i);
+if (k && (k.startsWith("osca_local_share_") || k.startsWith("is_local_share_") || k.startsWith(LOCAL_SHARE_LS_PREFIX))) {
+try { localStorage.removeItem(k); } catch (_) {}
+}
+}
+try {
+if (typeof indexedDB !== "undefined" && typeof indexedDB.deleteDatabase === "function") {
+["OscaIndiaPoliticalDB_Final", "OscaIndiaStudioDB_V1"].forEach((oldDbName) => {
+const delReq = indexedDB.deleteDatabase(oldDbName);
+if (delReq) { delReq.onerror = () => {}; delReq.onblocked = () => {}; }
+});
+}
+} catch (_) {}
+localStorage.setItem(ISOLATION_MIGRATION_LS_KEY, "1");
+} catch (_) {}
+}
 function normalizeQualityMode(val) { const s = String(val || "")
 .trim()
 .toLowerCase();
@@ -1829,27 +1873,50 @@ let downloadEnhanceEnabled = downloadQualityScale === "hq";
 const syncedAssetIds = new Set();
 const dbCachedAssetIds = new Set();
 const renderUrlCache = new Map();
+let _uniqueIdSeq = 0;
+function makeRandomTokenChars(len = 4) {
+try {
+if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+const bytes = new Uint8Array(len);
+crypto.getRandomValues(bytes);
+return Array.from(bytes, (b) => (b % 36).toString(36)).join("");
+}
+} catch (_) {}
+let out = "";
+while (out.length < len) out += Math.random().toString(36).slice(2);
+return out.slice(0, len);
+}
 function makeUniqueNameToken() { const now = new Date();
+	_uniqueIdSeq = (_uniqueIdSeq + 1) % 10000;
 	const hh = String(now.getHours()).padStart(2, "0");
 	const mm = String(now.getMinutes()).padStart(2, "0");
 	const ss = String(now.getSeconds()).padStart(2, "0");
-	const rnd = Math.random().toString(36).slice(2, 5);
-	return `${hh}${mm}${ss}_${rnd}`;
+	const seq = String(_uniqueIdSeq).padStart(4, "0");
+	const rnd = makeRandomTokenChars(4);
+	return `${hh}${mm}${ss}_${seq}_${rnd}`;
+}
+function generateUniqueAssetId(prefix, dateStr = "") {
+	_uniqueIdSeq = (_uniqueIdSeq + 1) % 10000;
+	const seq = String(_uniqueIdSeq).padStart(4, "0");
+	const rnd = makeRandomTokenChars(5);
+	const cleanPrefix = String(prefix || "asset").replace(/^(?:ind|is)_+/i, "").replace(/[^a-z0-9_-]+/gi, "_");
+	const cleanDate = dateStr ? `_${String(dateStr).replace(/[^0-9-]+/g, "")}` : "";
+	return `ind_${cleanPrefix}${cleanDate}_${Date.now()}_${seq}_${rnd}`;
 }
 function buildUniqueMediaFilename(rawName, slotTag, fallbackExt = "png") { const raw = String(rawName || "").trim();
 	const extMatch = raw.match(/\.([a-z0-9]{2,5})$/i);
 	const ext = String((extMatch ? extMatch[1] : fallbackExt) || fallbackExt).toLowerCase();
 	const rawBase = raw.replace(/\.[^.]+$/, "").replace(/[^a-z0-9_-]+/gi, "_").replace(/^_+|_+$/g, "");
-	const cleanBase = (rawBase || slotTag || "Media").slice(0, 26);
+	const cleanBase = (rawBase || slotTag || "Media").slice(0, 22);
 	const cleanTag = String(slotTag || "").replace(/[^a-z0-9_-]+/gi, "_").replace(/^_+|_+$/g, "");
-	return `${cleanBase}${cleanTag ? "_" + cleanTag : ""}_${makeUniqueNameToken()}.${ext}`;
+	return `IndiaStudio_${cleanBase}${cleanTag ? "_" + cleanTag : ""}_${makeUniqueNameToken()}.${ext}`;
 }
 function ensureUniqueDownloadFilename(rawName, fallbackExt = "png") {
-	const raw = String(rawName || `OSCA_Media.${fallbackExt}`).trim();
+	const raw = String(rawName || `IndiaStudio_Media.${fallbackExt}`).trim();
 	const extMatch = raw.match(/\.([a-z0-9]{2,5})$/i);
 	const ext = String((extMatch ? extMatch[1] : fallbackExt) || fallbackExt).toLowerCase();
 	const base = raw.replace(/\.[^.]+$/, "").replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_");
-	return `${base || "OSCA_Media"}_${makeUniqueNameToken()}.${ext}`;
+	return `${base || "IndiaStudio_Media"}_${makeUniqueNameToken()}.${ext}`;
 }
 const DATE_GALLERY_PAGE_SIZE = 12;
 const LIBRARY_PAGE_SIZE = 16;
@@ -1875,8 +1942,35 @@ let activeLightboxAsset = null;
 let activeShareState = null;
 function setRemoteApiVersion(v) { const num = Number(v || 1);
 if (num > 0 && num !== remoteApiVersion) { remoteApiVersion = num;
-localStorage.setItem("osca_gdrive_api_version", String(num));
+try { localStorage.setItem(GDRIVE_API_VER_LS_KEY, String(num)); } catch (_) {}
 }
+}
+function recordRemoteServerMeta(res) {
+if (!res || typeof res !== "object") return false;
+let changedMeta = false;
+if (res.apiVersion) {
+const num = Number(res.apiVersion || 1);
+if (num > 0 && num !== remoteApiVersion) {
+setRemoteApiVersion(num);
+changedMeta = true;
+}
+}
+const hasServerMarkers = Boolean(res.siteId || res.apiVersion || res.postersByDate || res.leaders || res.fastBundle || res.folderName || res.ok);
+if (hasServerMarkers) {
+const nextSite = (typeof res.siteId === "string" && res.siteId.trim()) ? res.siteId.trim() : "__LEGACY_UNISOLATED__";
+if (nextSite !== remoteSiteId) {
+remoteSiteId = nextSite;
+try { localStorage.setItem(GDRIVE_SITE_ID_LS_KEY, remoteSiteId); } catch (_) {}
+changedMeta = true;
+}
+}
+if (changedMeta) {
+try { updateGDriveStatus(); } catch (_) {}
+}
+return remoteSiteId === SITE_ISOLATION_ID;
+}
+function isRemoteSiteCompatible(res) {
+return Boolean(res && typeof res === "object" && String(res.siteId || "").trim() === SITE_ISOLATION_ID);
 }
 function isBlobRefValue(val) { return Boolean(typeof val === "string" && val.startsWith(BLOB_REF_PREFIX)); }
 function getBlobRefId(val) { return isBlobRefValue(val) ? val.slice(BLOB_REF_PREFIX.length) : ""; }
@@ -2068,13 +2162,13 @@ writeSingleAssetToIDB(it.pngOverlayId, it.pngOverlayDataUrl);
 const lite = { shareId: record.shareId, title: record.title || "", dateKey: record.dateKey || "", createdAt: record.createdAt || Date.now(), hasPosters: items.length > 0, totalCount: items.length, items: items.map((it) => ({ id: it.id, kind: "poster", type: it.type || "image/jpeg", name: it.name || "Photo", dateKey: it.dateKey || record.dateKey || "", uploadedAt: it.uploadedAt || 0, pngOverlayId: it.pngOverlayId || null, })), };
 try {
 localStorage.setItem(
-`osca_local_share_${record.shareId}`,
+`${LOCAL_SHARE_LS_PREFIX}${record.shareId}`,
 JSON.stringify(lite),);
 } catch (_) {}
 }
 function getLocalShareRecord(shareId) { if (!shareId) return null;
 try {
-const raw = localStorage.getItem(`osca_local_share_${shareId}`);
+const raw = localStorage.getItem(`${LOCAL_SHARE_LS_PREFIX}${shareId}`);
 if (!raw) return null;
 return JSON.parse(raw);
 } catch (_) { return null;
@@ -2219,7 +2313,7 @@ req.onerror = () => resolve(null);
 });
 }
 const LEADER_PNG_SLOTS = ["png1", "png2"];
-const LEADER_PNG_LS_KEY = "osca_leader_pngs_fallback_v1";
+const LEADER_PNG_LS_KEY = "indstudio_leader_pngs_fallback_v2";
 function escapeRegexStr(str) { return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 function readLeaderPngLocalFallback() { try { const raw = localStorage.getItem(LEADER_PNG_LS_KEY);
@@ -2269,7 +2363,8 @@ if (Object.keys(fallbackMap).length > 0) { localStorage.setItem(LEADER_PNG_LS_KE
 function findOrphanLeaderSlotInMap(sourceMap, delSet, leaderId, slotKey) { if (!sourceMap || !leaderId || !slotKey) return null;
 const escapedId = escapeRegexStr(String(leaderId));
 const rx = new RegExp(
-`^${escapeRegexStr(slotKey)}_(?:leader_)?${escapedId}(?:_(\\d{4}-\\d{2}-\\d{2}))?(?:_(\\d+))?$`,
+`^(?:ind_|is_)?${escapeRegexStr(slotKey)}_(?:leader_)?${escapedId}(?:_(\\d{4}-\\d{2}-\\d{2}))?(?:_(\\d{10,13}))?(?:_[a-z0-9]+)*$`,
+"i",
 );
 let best = null;
 const visit = (val, key) => { if (!key || (delSet && delSet.has(key)) || !isLoadedAssetValue(val)) return;
@@ -2304,7 +2399,7 @@ showToast("Drive PNG link could not load — make sure Drive sharing is 'Anyone 
 }
 }
 window.handleLeaderPngLoadError = handleLeaderPngLoadError;
-function restoreStateMetaBackup() { try { const rawMeta = localStorage.getItem("osca_state_meta_backup");
+function restoreStateMetaBackup() { try { const rawMeta = localStorage.getItem(STATE_META_BACKUP_KEY);
 if (!rawMeta) return;
 const meta = JSON.parse(rawMeta);
 if (!meta) return;
@@ -2638,7 +2733,7 @@ const compactSnapshot = { postersByDate: compactPosters, leaders: isClientCtx ? 
 // Never store plaintext passwords, personal phones/addresses, or link secrets in unencrypted localStorage backups
 const redactedMetaBackup = { ...compactSnapshot, leaders: (compactSnapshot.leaders || []).map((l) => l ? { ...l, phone: "", address: "", portalPassword: "", shareSecret: "", shareSalt: "", }
 : l,), };
-try { localStorage.setItem("osca_state_meta_backup", JSON.stringify(redactedMetaBackup),);
+try { localStorage.setItem(STATE_META_BACKUP_KEY, JSON.stringify(redactedMetaBackup),);
 } catch (err) {}
 writeLeaderPngLocalFallback(appState.leaders || []);
 if (!dbInstance) return Promise.resolve(false);
@@ -3036,7 +3131,7 @@ if (!options.skipSync) { await syncNowToCloud(true);
 }
 }
 }
-const PURGED_LEADERS_LS_KEY = "osca_purged_leaders_v1";
+const PURGED_LEADERS_LS_KEY = "indstudio_purged_leaders_v2";
 function readPurgedLeadersLocalBackup() { try { const raw = localStorage.getItem(PURGED_LEADERS_LS_KEY);
 if (!raw) return [];
 const arr = JSON.parse(raw);
@@ -3737,12 +3832,15 @@ const cards = [];
 const missingThumbPosters = [];
 visibleEntries.forEach((itemWrap) => { if (itemWrap.type === "poster") { const { dateKey, poster } = itemWrap.entry;
 const displaySrc = getDisplayPosterSrc(poster);
-if (!displaySrc && __oscaDriveVault.isConnected() && poster.id) { missingThumbPosters.push({ dateKey, poster });
+const isMissing = Boolean(!displaySrc && poster._missingOnDrive);
+if (!displaySrc && !isMissing && __oscaDriveVault.isConnected() && poster.id) { missingThumbPosters.push({ dateKey, poster });
 }
 cards.push(`
 <div onclick="jumpToSavedDate('${dateKey}')" role="button" tabindex="0" class="photo-grid-card group relative aspect-4-5 rounded-xl overflow-hidden bg-slate-900 border border-slate-700 hover:border-cyan-400/60 shadow-sm text-left transition cursor-pointer"> ${
 displaySrc
-? `<img src="${displaySrc}" draggable="false" loading="lazy" decoding="async" alt="${dateKey}" class="w-full h-full object-cover group-hover:scale-105 transition" />`
+? `<img src="${displaySrc}" draggable="false" loading="lazy" decoding="async" onerror="handlePosterThumbImgError(this, '${dateKey}', '${poster.id}')" alt="${dateKey}" class="w-full h-full object-cover group-hover:scale-105 transition" />`
+: isMissing
+? `<div class="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-slate-900/95 text-slate-400 px-2 text-center"><i class="fa-regular fa-image text-base text-amber-400/80"></i><span class="text-[10px] font-semibold text-slate-300 leading-tight">Drive file unavailable</span><button type="button" onclick="event.stopPropagation(); retryMissingPoster('${dateKey}', '${poster.id}')" class="relative z-30 px-2 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-300 border border-cyan-500/40 text-[10px] font-bold transition"><i class="fa-solid fa-rotate-right mr-1"></i>Retry</button></div>`
 : `<div class="w-full h-full flex items-center justify-center bg-slate-800 text-slate-400 text-[10px] font-bold animate-pulse px-2 text-center">Loading thumbnail...</div>`
 } <span class="osca-media-shield cursor-pointer" oncontextmenu="return false;" ondragstart="return false;"></span><span class="pointer-events-none z-20 absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-slate-950/85 border border-cyan-500/30 text-cyan-300 text-[9px] font-bold uppercase">
 Poster </span><div class="absolute top-1.5 right-1.5 z-20 flex items-center gap-1"><button type="button" onclick="event.stopPropagation(); openPosterStudioEditor('${dateKey}', '${poster.id}')" title="Edit Poster in Studio" class="admin-edit-btn w-7 h-7 rounded-lg bg-indigo-600/95 hover:bg-indigo-500 text-white flex items-center justify-center text-xs shadow-md transition"><i class="fa-solid fa-pen-to-square"></i></button><button type="button" onclick="event.stopPropagation(); removeDatePoster('${dateKey}', '${poster.id}')" title="Delete Permanently" class="w-7 h-7 rounded-lg bg-red-600/95 hover:bg-red-500 text-white flex items-center justify-center text-xs shadow-md transition"><i class="fa-solid fa-trash-can"></i></button></div><span class="pointer-events-none z-20 absolute bottom-1 inset-x-1 px-1.5 py-0.5 rounded bg-slate-950/90 border border-cyan-500/20 text-white text-[10px] font-bold truncate"><i class="fa-regular fa-calendar mr-1 text-cyan-400"></i>${formatDisplayDate(dateKey)} </span></div>
@@ -3761,7 +3859,7 @@ grid.innerHTML = cards.join("");
 if (loadMoreWrap) { loadMoreWrap.classList.toggle("hidden", visibleEntries.length >= unifiedEntries.length,);
 }
 setupSavedLibraryObserver();
-if (missingThumbPosters.length > 0 && __oscaDriveVault.isConnected()) { hydrateVisiblePosterThumbnails(missingThumbPosters.map((x) => x.poster));
+if (missingThumbPosters.length > 0 && __oscaDriveVault.isConnected()) { hydrateVisiblePosterThumbnails(missingThumbPosters.map((x) => x.poster), () => { renderSavedLibrary(); renderActiveDatePosters(); });
 }
 }
 function loadMoreLibraryItemsPage() { libraryRenderedLimit += LIBRARY_PAGE_SIZE;
@@ -4068,13 +4166,16 @@ container.innerHTML = `
 const missingThumbs = [];
 container.innerHTML = visibleSlice
 .map((poster, idx) => { const displaySrc = getDisplayPosterSrc(poster);
-if (!displaySrc && __oscaDriveVault.isConnected()) { missingThumbs.push(poster);
+const isMissing = Boolean(!displaySrc && poster._missingOnDrive);
+if (!displaySrc && !isMissing && __oscaDriveVault.isConnected()) { missingThumbs.push(poster);
 }
 const isChecked = selectedDatePosterIds.has(poster.id);
 return `
 <div class="photo-grid-card group relative bg-slate-900 rounded-xl overflow-hidden border ${isChecked ? "border-emerald-400 ring-2 ring-emerald-400/50" : "border-slate-700"} shadow-sm aspect-4-5 transition"> ${
 displaySrc
-? `<img src="${displaySrc}" draggable="false" loading="lazy" decoding="async" alt="${escapeHtml(poster.name || `Poster ${idx + 1}`)}" class="w-full h-full object-cover" />`
+? `<img src="${displaySrc}" draggable="false" loading="lazy" decoding="async" onerror="handlePosterThumbImgError(this, '${dateStr}', '${poster.id}')" alt="${escapeHtml(poster.name || `Poster ${idx + 1}`)}" class="w-full h-full object-cover" />`
+: isMissing
+? `<div class="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-slate-900/95 text-slate-400 px-2 text-center"><i class="fa-regular fa-image text-lg text-amber-400/80"></i><span class="text-[10px] font-semibold text-slate-300 leading-tight">Drive file unavailable</span><button type="button" onclick="event.stopPropagation(); retryMissingPoster('${dateStr}', '${poster.id}')" class="relative z-30 px-2.5 py-1 rounded-md bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-300 border border-cyan-500/40 text-[10px] font-bold transition"><i class="fa-solid fa-rotate-right mr-1"></i>Retry</button></div>`
 : `<div class="w-full h-full flex items-center justify-center bg-slate-800 text-slate-400 text-xs font-semibold animate-pulse">Loading...</div>`
 } <span onclick="openPhotoLightbox('date', '${dateStr}', '${poster.id}')" oncontextmenu="return false;" ondragstart="return false;" class="osca-media-shield cursor-pointer"></span><button type="button" onclick="event.stopPropagation(); toggleDatePosterSelection('${poster.id}')" title="${isChecked ? "Deselect Photo" : "Select Photo to Share"}" class="app-tap absolute top-1.5 left-1.5 z-20 px-1.5 py-0.5 rounded-md border text-[9px] sm:text-[10px] font-extrabold shadow-md flex items-center gap-0.5 sm:gap-1 transition ${
 isChecked
@@ -4087,8 +4188,7 @@ isChecked
 if (loadMoreWrap) { loadMoreWrap.classList.toggle("hidden", visibleSlice.length >= posters.length);
 }
 setupDatePostersObserver();
-if (missingThumbs.length > 0 && __oscaDriveVault.isConnected() && !activeDateFetchSet.has(dateStr)
-) { hydrateVisiblePosterThumbnails(missingThumbs, () => { if (appState.selectedDate === dateStr) renderActiveDatePosters();
+if (missingThumbs.length > 0 && __oscaDriveVault.isConnected()) { hydrateVisiblePosterThumbnails(missingThumbs, () => { if (appState.selectedDate === dateStr) renderActiveDatePosters();
 });
 }
 }
@@ -4134,7 +4234,7 @@ const dateStr = appState.selectedDate;
 if (!appState.postersByDate[dateStr]) { appState.postersByDate[dateStr] = [];
 }
 try { const baseTs = Date.now();
-const pids = files.map((_, idx) => `poster_${dateStr}_${baseTs}_${idx}_${Math.random().toString(36).slice(2, 7)}`);
+const pids = files.map(() => generateUniqueAssetId("poster", dateStr));
 const dataUrls = await Promise.all(files.map((f, idx) => readMediaInputAsset(f, pids[idx])));
 const thumbUrls = await runWithConcurrency(dataUrls, 4, (u) =>
 createPosterThumbnailDataUrl(u, 360),);
@@ -4167,8 +4267,8 @@ const dateStr = normalizeDateKey(appState.selectedDate) || liveTodayStr;
 if (!appState.postersByDate[dateStr]) { appState.postersByDate[dateStr] = [];
 }
 appState.postersByDate[dateStr].push({
-id: `poster_${dateStr}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-dataUrl: converted, dateKey: dateStr, name: "Google Drive Poster", uploadedAt: Date.now(), });
+id: generateUniqueAssetId("poster", dateStr),
+dataUrl: converted, dateKey: dateStr, name: buildUniqueMediaFilename("GoogleDrivePoster", dateStr, "jpg"), uploadedAt: Date.now(), });
 input.value = "";
 applyPosterUpdateImmediately(dateStr);
 if (__oscaDriveVault.isConnected()) syncNowToCloud(false);
@@ -5201,7 +5301,7 @@ async function handleLeaderPngUpload(event, leaderId, slotKey) {
   const targetDate = normalizeDateKey(appState.selectedDate) || liveTodayStr;
   try {
     const nowTs = Date.now();
-    const newId = `${slotKey}_${leader.id}_${targetDate}_${nowTs}`;
+    const newId = generateUniqueAssetId(`${slotKey}_${leader.id}`, targetDate);
     const dataUrl = await readMediaInputAsset(file, newId);
     const uniquePngName = buildUniqueMediaFilename(file.name || `${slotKey}_Frame`, `L${leader.number}_${slotKey}_${targetDate}`, "png");
     const oldId = setLeaderPngSlotForDate(leader, slotKey, targetDate, dataUrl, newId, uniquePngName);
@@ -5237,8 +5337,8 @@ async function handleLeaderBothPngUpload(event, leaderId) {
   const targetDate = normalizeDateKey(appState.selectedDate) || liveTodayStr;
   try {
     const nowTs = Date.now();
-    const gen1 = `png1_${leader.id}_${targetDate}_${nowTs}`;
-    const gen2 = `png2_${leader.id}_${targetDate}_${nowTs + 1}`;
+    const gen1 = generateUniqueAssetId(`png1_${leader.id}`, targetDate);
+    const gen2 = generateUniqueAssetId(`png2_${leader.id}`, targetDate);
     const dataUrls = await Promise.all([
       files[0] ? readMediaInputAsset(files[0], gen1) : Promise.resolve(null),
       files[1] ? readMediaInputAsset(files[1], gen2) : Promise.resolve(null),
@@ -6564,10 +6664,10 @@ async function handleBillGenerateAndSend(actionMode = "send") {
     });
     const pdfDataUrl = await blobToDataUrl(pdfBlob);
     const safeName = name.replace(/[^a-z0-9]/gi, "_");
-    const pdfFilename = `OSCA_Bill_${safeName}_${invoiceNo}.pdf`;
+    const pdfFilename = `IndiaStudio_Bill_${safeName}_${invoiceNo}.pdf`;
     const oldId = leader.bill && leader.bill.id;
     leader.bill = {
-      id: `bill_${leader.id}_${Date.now()}`,
+      id: generateUniqueAssetId(`bill_${leader.id}`),
       name: pdfFilename,
       type: "application/pdf",
       dataUrl: pdfDataUrl,
@@ -8051,12 +8151,15 @@ const frame1Src = isLoadedAssetValue(p1StrictClient.data)
 : "";
 allGrid.innerHTML = visiblePosters
 .map((p, pIdx) => { const dispSrc = getDisplayPosterSrc(p);
-if (!dispSrc && __oscaDriveVault.isConnected()) missingClientThumbs.push(p);
+const isMissingClient = Boolean(!dispSrc && p._missingOnDrive);
+if (!dispSrc && !isMissingClient && __oscaDriveVault.isConnected()) missingClientThumbs.push(p);
 const isCurrent = p.id === activePosterId;
 return `
 <button type="button" onclick="selectClientTodayPoster(${pIdx}, '${escapeHtml(p.id)}')" title="ऊपर फ्रेम में पोस्टर #${pIdx + 1} देखें व डाउनलोड करें" class="photo-grid-card osca-poster-tile w-full text-left cursor-pointer rounded-xl border ${isCurrent ? "border-cyan-400 ring-2 ring-cyan-400/60 bg-slate-900 shadow-lg shadow-cyan-500/15" : "border-slate-800 bg-slate-900/75 hover:border-cyan-400/70"} p-2 flex flex-col gap-1.5 transition"><span class="w-full flex items-center justify-between text-[11px] font-bold text-slate-200"><span>#${pIdx + 1}${isCurrent ? " • फ्रेम में" : ""}</span><span class="text-cyan-300 text-[10px]">${formatDisplayDate(viewDate)}</span></span><span class="relative block w-full aspect-4-5 rounded-lg overflow-hidden bg-slate-950 border border-slate-700 transition"> ${
 dispSrc
-? `<img src="${dispSrc}" draggable="false" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="पोस्टर ${pIdx + 1}" class="w-full h-full object-cover" />`
+? `<img src="${dispSrc}" draggable="false" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="handlePosterThumbImgError(this, '${viewDate}', '${p.id}')" alt="पोस्टर ${pIdx + 1}" class="w-full h-full object-cover" />`
+: isMissingClient
+? `<span class="w-full h-full flex flex-col items-center justify-center gap-1 bg-slate-900 text-slate-300 text-[10px] font-semibold px-2 text-center"><i class="fa-regular fa-image text-sm text-amber-400/80"></i><span>पोस्टर लोड नहीं हो सका</span><span role="button" tabindex="0" onclick="event.stopPropagation(); retryMissingPoster('${viewDate}', '${p.id}')" class="relative z-30 px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-[10px] font-bold">पुनः प्रयास</span></span>`
 : `<span class="w-full h-full flex items-center justify-center bg-slate-800 text-slate-400 text-[10px] font-bold animate-pulse">लोड हो रहा है...</span>`
 }
 ${buildLeaderWatermarkOverlayHtml(leader, "poster")}
@@ -8225,6 +8328,8 @@ function updateGDriveStatus() {
 const dot = document.getElementById("gdrive-dot");
 const statusEl = document.getElementById("gdrive-status-text");
 const verAlert = document.getElementById("gdrive-version-alert");
+const verAlertTitle = document.getElementById("gdrive-version-alert-title");
+const verAlertMsg = document.getElementById("gdrive-version-alert-msg");
 const modeLbl = document.getElementById("gdrive-vault-mode-label");
 const fpBadge = document.getElementById("gdrive-vault-fp");
 const resetBtn = document.getElementById("gdrive-reset-default-btn");
@@ -8232,12 +8337,15 @@ const connected = __oscaDriveVault.isConnected();
 const isDef = __oscaDriveVault.isUsingDefault();
 const fp = __oscaDriveVault.getKeyFingerprint();
 if (connected) {
-const needsUpgrade = remoteApiVersion < 3;
+const needsIsolation = Boolean(remoteSiteId && remoteSiteId !== SITE_ISOLATION_ID);
+const needsUpgrade = remoteApiVersion < 3 || needsIsolation;
 if (dot) { dot.className = needsUpgrade ? "w-2 h-2 rounded-full bg-amber-400 animate-pulse" : "w-2 h-2 rounded-full bg-emerald-400"; }
 if (statusEl) {
-statusEl.textContent = needsUpgrade
+statusEl.textContent = needsIsolation
+? `Status: Connected • Action Needed: Update & deploy isolated IndiaStudio v5 script (old site data blocked cleanly)`
+: needsUpgrade
 ? `Status: Connected • Encrypted ${isDef ? "Fixed Default" : "Custom"} Vault (Apps Script v${remoteApiVersion} • Update to v5 recommended)`
-: `Status: Connected • Encrypted ${isDef ? "Fixed Default" : "Custom"} Vault (Apps Script v${remoteApiVersion} • Unlimited Cloud Sync Active)`;
+: `Status: Connected • Encrypted ${isDef ? "Fixed Default" : "Custom"} Vault (IndiaStudio v${remoteApiVersion} • Isolated Unlimited Sync Active)`;
 }
 if (modeLbl) {
 modeLbl.textContent = isDef
@@ -8250,6 +8358,16 @@ fpBadge.classList.remove("hidden");
 }
 if (resetBtn) resetBtn.classList.toggle("hidden", isDef);
 if (verAlert) { verAlert.classList.toggle("hidden", !needsUpgrade); }
+if (verAlertTitle) {
+verAlertTitle.textContent = needsIsolation
+? "Google Apps Script Isolation Update Required (IndiaStudio_Osca_Vault_V5)"
+: "Google Drive Cloud Sync Update (IndiaStudio Vault v5)";
+}
+if (verAlertMsg) {
+verAlertMsg.innerHTML = needsIsolation
+? `आपका लाइव Google Apps Script अभी पुरानी साइट के Drive फोल्डर से जुड़ा है, इसलिए इस नई साइट पर पुराना डेटा ब्लॉक कर दिया गया है। नीचे <strong>Copy Script Code (v5)</strong> दबाएं &rarr; <strong>script.google.com</strong> पर पेस्ट करके <strong>Deploy &rarr; Manage deployments &rarr; Edit &rarr; New version &rarr; Deploy</strong> करें ताकि नया अलग फोल्डर (<strong>IndiaStudio_Osca_Vault_V5</strong>) चालू हो सके।`
+: `आपका लाइव Google Apps Script पुराना है। इस साइट के लिए नया व डुप्लीकेट-फ्री Google Drive फोल्डर (<strong class="text-white">IndiaStudio_Osca_Vault_V5</strong>) और केवल आपके अपलोड किए पोस्टर/PNG/Address सिंक चालू करने के लिए नीचे <strong>Copy Script Code (v5)</strong> दबाएं &rarr; <strong>script.google.com</strong> पर पेस्ट करके <strong>Deploy &rarr; Manage deployments &rarr; Edit &rarr; New version &rarr; Deploy</strong> करें।`;
+}
 } else {
 if (dot) dot.className = "w-2 h-2 rounded-full bg-amber-400";
 if (statusEl) statusEl.textContent = "Status: Not connected (Paste your encrypted Google Apps Script /exec URL above)";
@@ -8286,6 +8404,8 @@ inp.value = "";
 inp.type = "password";
 }
 if (icon) icon.className = "fa-regular fa-eye";
+remoteSiteId = "";
+try { localStorage.removeItem(GDRIVE_SITE_ID_LS_KEY); } catch (_) {}
 await saveStateToDB();
 updateGDriveStatus();
 showToast("New endpoint encrypted & updated cleanly!", "success");
@@ -8300,6 +8420,8 @@ inp.value = "";
 inp.type = "password";
 }
 if (icon) icon.className = "fa-regular fa-eye";
+remoteSiteId = "";
+try { localStorage.removeItem(GDRIVE_SITE_ID_LS_KEY); } catch (_) {}
 await saveStateToDB();
 updateGDriveStatus();
 showToast("Restored fixed built-in encrypted Apps Script endpoint!", "success");
@@ -8630,12 +8752,18 @@ const remoteState = await __oscaDriveVault.fetchJson(
 `?action=getState&metaOnly=1&t=${Date.now()}`,
 { cache: "no-store" }, 25000,);
 let pingRes = null;
-if (remoteState && remoteState.apiVersion) { setRemoteApiVersion(remoteState.apiVersion);
-updateGDriveStatus();
-} else {
+if (remoteState) recordRemoteServerMeta(remoteState);
+if (!remoteState || !remoteState.apiVersion || !remoteState.siteId) {
 pingRes = await __oscaDriveVault.fetchJson(`?action=ping&t=${Date.now()}`, { cache: "no-store" }, 8000);
-if (pingRes && pingRes.apiVersion) setRemoteApiVersion(pingRes.apiVersion);
+if (pingRes) recordRemoteServerMeta(pingRes);
+}
+if (!isRemoteSiteCompatible(remoteState) && !isRemoteSiteCompatible(pingRes)) {
+if (progressEl) progressEl.classList.add("hidden");
 updateGDriveStatus();
+if (!silent) {
+showToast("Google Apps Script v5 Update Required: Drive modal se naya IndiaStudio v5 script copy karke script.google.com par deploy karein.", "error");
+}
+return;
 }
 const liveVer = Number((remoteState && remoteState.apiVersion) || (pingRes && pingRes.apiVersion) || 0);
 const serverLegacyOnly = liveVer > 0 && liveVer < 3;
@@ -8891,7 +9019,7 @@ if (inFlightAssetPromises.has(inflightKey)) { return await inFlightAssetPromises
 const p = (async () => { try { const actionName = remoteApiVersion >= 3 ? "getAssetThumb" : "getAsset";
 const data = await __oscaDriveVault.fetchJson(
 `?action=${actionName}&id=${encodeURIComponent(assetId)}&t=${Date.now()}`,
-{ cache: "no-store" }, 12000,);
+{ cache: "no-store" }, 15000,);
 if (data && data.dataUrl) { if (data.isThumb) { thumbMemoryCache.set(assetId, data.dataUrl);
 writeSingleAssetToIDB(`thm_${assetId}`, data.dataUrl);
 } else { assetMemoryCache.set(assetId, data.dataUrl);
@@ -8906,24 +9034,126 @@ return null;
 inFlightAssetPromises.set(inflightKey, p);
 return await p;
 }
-async function hydrateVisiblePosterThumbnails(postersList, onBatchUpdate) { if (!__oscaDriveVault.isConnected() || !Array.isArray(postersList) || postersList.length === 0) { return;
+const activePosterHydrationIds = new Set();
+async function hydrateVisiblePosterThumbnails(postersList, onBatchUpdate, options = {}) {
+if (!__oscaDriveVault.isConnected() || !Array.isArray(postersList) || postersList.length === 0) {
+return;
 }
-const queue = postersList.filter((p) => p && p.id && !getDisplayPosterSrc(p),);
+const forceRetry = Boolean(options && options.forceRetry);
+const queue = [];
+const seenIds = new Set();
+postersList.forEach((p) => {
+if (!p || !p.id || seenIds.has(p.id)) return;
+if (getDisplayPosterSrc(p)) return;
+if (p._missingOnDrive && !forceRetry) return;
+if (activePosterHydrationIds.has(p.id)) return;
+seenIds.add(p.id);
+activePosterHydrationIds.add(p.id);
+queue.push(p);
+});
 if (!queue.length) return;
-const results = await runWithConcurrency(queue, DOWNLOAD_CONCURRENCY, async (poster) => { const url = await fetchDriveAssetThumb(poster.id);
-if (!url) return false;
-if (thumbMemoryCache.get(poster.id) === url && !assetMemoryCache.has(poster.id)) { poster.thumbDataUrl = url;
-} else { poster.dataUrl = url;
+try {
+const results = await runWithConcurrency(queue, DOWNLOAD_CONCURRENCY, async (poster) => {
+try {
+let url = await fetchDriveAssetThumb(poster.id);
+if (!url) {
+url = await fetchDriveAsset(poster.id);
+}
+if (!url) {
+if (!remoteSiteId || remoteSiteId === SITE_ISOLATION_ID) {
+poster._missingOnDrive = true;
+return "missing";
+}
+return "skip";
+}
+delete poster._missingOnDrive;
+if (thumbMemoryCache.get(poster.id) === url && !assetMemoryCache.has(poster.id)) {
+poster.thumbDataUrl = url;
+} else {
+poster.dataUrl = url;
 delete poster.isAssetRef;
+if (!poster.thumbDataUrl && !thumbMemoryCache.has(poster.id)) {
+createPosterThumbnailDataUrl(url, 360).then((th) => {
+if (th) {
+thumbMemoryCache.set(poster.id, th);
+poster.thumbDataUrl = th;
+writeSingleAssetToIDB(`thm_${poster.id}`, th);
+}
+}).catch(() => {});
+}
 }
 syncedAssetIds.add(poster.id);
-return true;
-},);
-if (results.some(Boolean)) { saveStateToDB();
+return "loaded";
+} catch (_) {
+return "skip";
+}
+});
+const anyLoaded = results.includes("loaded");
+const anyMissing = results.includes("missing");
+if (anyLoaded) {
+saveStateToDB();
 updateAllLiveSlides();
+}
+if (anyLoaded || anyMissing) {
 if (typeof onBatchUpdate === "function") onBatchUpdate();
+if (typeof renderSavedLibrary === "function" && !activeClientLeaderId) {
+renderSavedLibrary();
 }
 }
+} finally {
+queue.forEach((p) => activePosterHydrationIds.delete(p.id));
+}
+}
+function handlePosterThumbImgError(imgEl, dateKey, posterId) {
+if (!posterId) return;
+const dk = normalizeDateKey(dateKey) || appState.selectedDate || liveTodayStr;
+const list = (appState.postersByDate && appState.postersByDate[dk]) || [];
+const poster = list.find((p) => p && p.id === posterId);
+if (!poster) return;
+if (poster.thumbDataUrl) {
+delete poster.thumbDataUrl;
+thumbMemoryCache.delete(posterId);
+if (imgEl && imgEl.dataset && !imgEl.dataset.retriedFull) {
+imgEl.dataset.retriedFull = "1";
+fetchDriveAsset(posterId).then((fullUrl) => {
+if (fullUrl) {
+poster.dataUrl = fullUrl;
+delete poster.isAssetRef;
+delete poster._missingOnDrive;
+saveStateToDB();
+} else {
+poster._missingOnDrive = true;
+}
+if (typeof renderActiveDatePosters === "function" && appState.selectedDate === dk) renderActiveDatePosters();
+if (typeof renderSavedLibrary === "function" && !activeClientLeaderId) renderSavedLibrary();
+if (activeClientLeaderId) enterClientSharedView(activeClientLeaderId, { preserveScroll: true });
+}).catch(() => {});
+return;
+}
+}
+poster._missingOnDrive = true;
+if (typeof renderActiveDatePosters === "function" && appState.selectedDate === dk) renderActiveDatePosters();
+if (typeof renderSavedLibrary === "function" && !activeClientLeaderId) renderSavedLibrary();
+if (activeClientLeaderId) enterClientSharedView(activeClientLeaderId, { preserveScroll: true });
+}
+window.handlePosterThumbImgError = handlePosterThumbImgError;
+async function retryMissingPoster(dateKey, posterId) {
+const dk = normalizeDateKey(dateKey) || appState.selectedDate || liveTodayStr;
+const list = (appState.postersByDate && appState.postersByDate[dk]) || [];
+const poster = list.find((p) => p && p.id === posterId);
+if (!poster) return;
+delete poster._missingOnDrive;
+assetMemoryCache.delete(posterId);
+thumbMemoryCache.delete(posterId);
+if (typeof renderActiveDatePosters === "function" && appState.selectedDate === dk) renderActiveDatePosters();
+if (typeof renderSavedLibrary === "function" && !activeClientLeaderId) renderSavedLibrary();
+if (activeClientLeaderId) enterClientSharedView(activeClientLeaderId, { preserveScroll: true });
+await hydrateVisiblePosterThumbnails([poster], () => {
+if (appState.selectedDate === dk) renderActiveDatePosters();
+if (activeClientLeaderId) enterClientSharedView(activeClientLeaderId, { preserveScroll: true });
+}, { forceRetry: true });
+}
+window.retryMissingPoster = retryMissingPoster;
 async function loadDateStateFromDrive(dateStr, offset = 0, limit = DATE_GALLERY_PAGE_SIZE,) { if (!__oscaDriveVault.isConnected() || !dateStr) return false;
 if (remoteApiVersion < 3) { const existingList = (appState.postersByDate[dateStr] || []).slice(offset, offset + limit,);
 await hydrateVisiblePosterThumbnails(existingList, () => { if (appState.selectedDate === dateStr) renderActiveDatePosters();
@@ -8944,7 +9174,11 @@ const data = await __oscaDriveVault.fetchJson(`?action=getDateState&date=${encod
 if (!data || data.error) { loadedDatePages.delete(pageKey);
 return false;
 }
-if (data.apiVersion) setRemoteApiVersion(data.apiVersion);
+recordRemoteServerMeta(data);
+if (!isRemoteSiteCompatible(data)) {
+loadedDatePages.delete(pageKey);
+return false;
+}
 if (data.adminSecurityConfig && typeof data.adminSecurityConfig === "object") {
 const remoteSec = normalizeAdminSecurityConfig(data.adminSecurityConfig);
 const localSec = getAdminSecurityConfig();
@@ -8965,11 +9199,13 @@ if (!rp.dateKey && rpIdDateMatch && normalizeDateKey(rpIdDateMatch[1]) !== dateS
 const thumbVal = rp.thumbDataUrl || rp.thumbUrl || "";
 const cur = byId.get(rp.id);
 if (cur) { if (thumbVal && !cur.thumbDataUrl) { cur.thumbDataUrl = thumbVal;
+delete cur._missingOnDrive;
 thumbMemoryCache.set(rp.id, thumbVal);
 writeSingleAssetToIDB(`thm_${rp.id}`, thumbVal);
 }
 if (rp.dataUrl && (!cur.dataUrl || cur.isAssetRef)) { cur.dataUrl = rp.dataUrl;
 delete cur.isAssetRef;
+delete cur._missingOnDrive;
 assetMemoryCache.set(rp.id, rp.dataUrl);
 writeSingleAssetToIDB(rp.id, rp.dataUrl);
 }
@@ -9189,7 +9425,20 @@ return true;
 if (!isBg && !activeClientVerified) enterInvalidLeaderLinkView();
 return false;
 }
-if (data.apiVersion) setRemoteApiVersion(data.apiVersion);
+recordRemoteServerMeta(data);
+if (!isRemoteSiteCompatible(data)) {
+if (!isBg) {
+if (matchedLocal && leaderSecretMatchesDecoded(matchedLocal.shareSecret, decodedToken) && !matchedLocal.isDeleted) {
+activeClientLeaderId = matchedLocal.id;
+activeClientLinkToken = resolvedToken;
+activeClientVerified = true;
+updateClientLoadingWelcome(matchedLocal, resolvedToken);
+enterClientSharedView(resolvedToken, { preserveScroll: true });
+}
+showToast("पोर्टल सर्वर अपडेट प्रगति पर है — कृपया Admin से IndiaStudio v5 Apps Script अपडेट करने को कहें।", "info");
+}
+return false;
+}
 if (data.adminSecurityConfig && typeof data.adminSecurityConfig === "object") {
 const remoteSec = normalizeAdminSecurityConfig(data.adminSecurityConfig);
 const localSec = getAdminSecurityConfig();
@@ -9404,23 +9653,11 @@ if (initialFetches.length > 0) { await Promise.all(initialFetches);
 ensureLeaderSlots();
 saveStateToDB();
 enterClientSharedView(leaderParam, { preserveScroll: isBg });
-// Lazily fetch remaining front-page thumbnails (#2..#10) asynchronously
-if (extraPosterRefs.length > 0) { runWithConcurrency(extraPosterRefs.slice(0, clientVisiblePosterLimit), DOWNLOAD_CONCURRENCY, async (placeholder) => { const url = await fetchDriveAssetThumb(placeholder.id);
-if (url) { if (thumbMemoryCache.get(placeholder.id) === url && !assetMemoryCache.has(placeholder.id)) { placeholder.thumbDataUrl = url;
-} else { placeholder.dataUrl = url;
-delete placeholder.isAssetRef;
-}
-syncedAssetIds.add(placeholder.id);
-return true;
-}
-return false;
-},)
-.then((bgRes) => { if (bgRes.some(Boolean)) { saveStateToDB();
-if (activeClientLeaderId) { enterClientSharedView(activeClientLeaderId, { preserveScroll: true, });
-}
-}
-})
-.catch(() => {});
+// Lazily fetch remaining front-page thumbnails (#2..#10) asynchronously using fallback & retry recovery
+if (extraPosterRefs.length > 0) {
+hydrateVisiblePosterThumbnails(extraPosterRefs.slice(0, clientVisiblePosterLimit), () => {
+if (activeClientLeaderId) { enterClientSharedView(activeClientLeaderId, { preserveScroll: true }); }
+});
 }
 return true;
 } catch (err) { console.error("loadClientFastFromDrive error:", err);
@@ -9446,7 +9683,13 @@ const data = await __oscaDriveVault.fetchJson(
 if (!data || (!data.postersByDate && !data.leaders && !data.deletedLeaderIds && !data.purgedLeaderIds)
 )
 return false;
-if (data.apiVersion) setRemoteApiVersion(data.apiVersion);
+recordRemoteServerMeta(data);
+if (!isRemoteSiteCompatible(data)) {
+if (notify) {
+showToast("Apps Script v5 Update Required: Drive button kholein aur IndiaStudio v5 script script.google.com par deploy karein.", "error");
+}
+return false;
+}
 if (data.adminSecurityConfig && typeof data.adminSecurityConfig === "object") {
 const remoteSec = normalizeAdminSecurityConfig(data.adminSecurityConfig);
 const localSec = getAdminSecurityConfig();
@@ -9715,8 +9958,12 @@ appState.deletedLeaderIds = [];
 ensureLeaderSlots();
 if (isAdminUnlocked() && ensureAllAdminShareSecrets()) { saveStateToDB();
 }
-const executePosterTask = async (task, thumbOnly = false) => { if (thumbOnly && remoteApiVersion >= 3) { const fetchedThumb = await fetchDriveAssetThumb(task.assetId);
-if (!fetchedThumb) return false;
+const executePosterTask = async (task, thumbOnly = false) => { if (thumbOnly && remoteApiVersion >= 3) { const fetchedThumb = (await fetchDriveAssetThumb(task.assetId)) || (await fetchDriveAsset(task.assetId));
+if (!fetchedThumb) {
+task.placeholder._missingOnDrive = true;
+return false;
+}
+delete task.placeholder._missingOnDrive;
 if (thumbMemoryCache.get(task.assetId) === fetchedThumb && !assetMemoryCache.has(task.assetId)) { task.placeholder.thumbDataUrl = fetchedThumb;
 } else { task.placeholder.dataUrl = fetchedThumb;
 delete task.placeholder.isAssetRef;
@@ -9725,7 +9972,11 @@ syncedAssetIds.add(task.assetId);
 return true;
 }
 const fetchedUrl = await fetchDriveAsset(task.assetId);
-if (!fetchedUrl) return false;
+if (!fetchedUrl) {
+task.placeholder._missingOnDrive = true;
+return false;
+}
+delete task.placeholder._missingOnDrive;
 task.placeholder.dataUrl = fetchedUrl;
 delete task.placeholder.isAssetRef;
 syncedAssetIds.add(task.assetId);
@@ -9778,25 +10029,6 @@ try { hasPendingLocalUploads = buildCompactStatePayload(false).unsyncedAssets.le
 if (notify)
 showToast("All posters & PNG frames refreshed from Google Drive!", "success",);
 if (hasPendingLocalUploads && !isSyncingNow) { setTimeout(() => syncNowToCloud(true), 120);
-} else if (!options.scanFolders && isAdminUnlocked() && !activeClientLeaderId) { const hasCustomizedLeaderMissingPng = (appState.leaders || []).some((l) => { if (!l || l.isDeleted) return false;
-const customName = (l.name || "").trim();
-const hasCustomDateName = Object.values((l && l.namesByDate && typeof l.namesByDate === "object") ? l.namesByDate : {}).some((entry) => {
-const nm = typeof entry === "object" ? String(entry?.name ?? "") : String(entry ?? "");
-return !isGenericPlaceholderLeaderName(nm, l.number);
-});
-const isCustomized = hasCustomDateName || !isGenericPlaceholderLeaderName(customName, l.number) || Boolean(l.phone) || Boolean(l.address) || Boolean(l.bill);
-return (isCustomized && !isLoadedAssetValue(l.png1) && !isLoadedAssetValue(l.png2) && !l.png1Id && !l.png2Id);
-},);
-if (hasCustomizedLeaderMissingPng) { let alreadyScanned = false;
-try { alreadyScanned = sessionStorage.getItem("osca_auto_drive_scan_v1") === "1";
-if (!alreadyScanned)
-sessionStorage.setItem("osca_auto_drive_scan_v1", "1");
-} catch (_) {}
-if (!alreadyScanned) { setTimeout(() => { if (!isPullingNow && !isSyncingNow && __oscaDriveVault.isConnected()) { loadFromGoogleDrive(false, { scanFolders: true });
-}
-}, 300);
-}
-}
 }
 return true;
 } catch (err) { if (notify) showToast("Could not refresh from Google Drive.", "error");
@@ -12892,7 +13124,7 @@ async function buildStudioExportPngBlob(maxBytes = MAX_EXPORT_PNG_DOWNLOAD_BYTES
 async function downloadStudioCanvasPng(format = "png") { if (!canUseAdminStudioEditor() || !studioState) return;
 	const fmt = format === "jpg" ? "jpg" : "png";
 	try { const blob = await buildStudioExportPngBlob(MAX_EXPORT_PNG_DOWNLOAD_BYTES, fmt, true);
-	const base = studioState.mode === "png" ? `OSCA_PNG_${studioState.slotKey}` : "OSCA_Edited_Poster";
+	const base = studioState.mode === "png" ? `IndiaStudio_PNG_${studioState.slotKey}` : "IndiaStudio_Edited_Poster";
 	const fname = ensureUniqueDownloadFilename(`${base}_${studioState.targetDate}`, fmt);
 	triggerBlobDownload(blob, fname);
 	showToast(`Downloaded ${(blob.size / (1024 * 1024)).toFixed(2)} MB ${fmt.toUpperCase()} (${fname})`, "success");
@@ -12907,7 +13139,7 @@ async function saveStudioEditedResult(saveAsCopy = false) { if (!canUseAdminStud
 	if (!leader) return;
 	const targetSlot = saveAsCopy ? (studioState.slotKey === "png1" ? "png2" : "png1") : studioState.slotKey;
 	const dKey = studioState.targetDate;
-	const newPngId = `${targetSlot}_${leader.id}_${dKey}_${nowTs}`;
+	const newPngId = generateUniqueAssetId(`${targetSlot}_${leader.id}`, dKey);
 	const pngFile = new File([blob], `studio_${targetSlot}.png`, { type: "image/png" });
 	const dataUrl = await readMediaInputAsset(pngFile, newPngId);
 	const uniquePngName = buildUniqueMediaFilename(`Studio_${targetSlot}`, `L${leader.number}_${targetSlot}_${dKey}`, "png");
@@ -12928,7 +13160,7 @@ async function saveStudioEditedResult(saveAsCopy = false) { if (!canUseAdminStud
 	} else { const dKey = studioState.targetDate;
 	if (!appState.postersByDate[dKey]) appState.postersByDate[dKey] = [];
 	const oldPosterId = !saveAsCopy && studioState.posterId ? studioState.posterId : "";
-	const newPid = `poster_${dKey}_${nowTs}_st_${Math.random().toString(36).slice(2, 6)}`;
+	const newPid = generateUniqueAssetId("poster", dKey);
 	const pFile = new File([blob], `studio_poster.png`, { type: "image/png" });
 	const dataUrl = await readMediaInputAsset(pFile, newPid);
 	const thumbDataUrl = await createPosterThumbnailDataUrl(dataUrl, 360);
@@ -12985,6 +13217,7 @@ if (!shareParam && !sharedLeaderParam) { syncAdminSecurityLockUi(); }
 const urlGShort = !routeGuardCheck.blocked ? params.get("g") : null;
 const urlGdrive = !routeGuardCheck.blocked ? params.get("gdrive") : null;
 const adoptedUrlParam = (urlGShort || urlGdrive) ? __oscaDriveVault.adoptIncomingParam(urlGdrive, urlGShort) : false;
+runOneTimeSiteIsolationMigration();
 await loadStateFromDB();
 applyAdminSecurityConfigRuntime();
 ensureLeaderSlots();
@@ -12992,7 +13225,8 @@ updateGDriveStatus();
 if (!shareParam && !sharedLeaderParam && __oscaDriveVault.isConnected() && !isAdminUnlocked()) {
 try {
 const metaCfgRes = await __oscaDriveVault.fetchJson(`?action=getState&metaOnly=1&t=${Date.now()}`, { cache: "no-store" }, 6000);
-if (metaCfgRes && metaCfgRes.adminSecurityConfig && typeof metaCfgRes.adminSecurityConfig === "object") {
+if (metaCfgRes) recordRemoteServerMeta(metaCfgRes);
+if (metaCfgRes && isRemoteSiteCompatible(metaCfgRes) && metaCfgRes.adminSecurityConfig && typeof metaCfgRes.adminSecurityConfig === "object") {
 const remSec = normalizeAdminSecurityConfig(metaCfgRes.adminSecurityConfig);
 const locSec = getAdminSecurityConfig();
 if (remSec.updatedAt > locSec.updatedAt) {

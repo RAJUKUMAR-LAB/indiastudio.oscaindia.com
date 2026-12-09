@@ -18,7 +18,7 @@
     <title>OSCA INDIA — Political Social Media Manager &amp; Studio</title>
 
     <!-- PWA App Manifest & Direct Official OSCA INDIA Icons -->
-    <link rel="manifest" href="manifest.webmanifest?v=3.30" />
+    <link rel="manifest" href="manifest.webmanifest?v=3.34" />
     <link
       rel="icon"
       type="image/png"
@@ -42,10 +42,10 @@
     />
 
     <!-- Instant Route Guard: Prevents Admin Panel Flash on Leader Links -->
-    <script src="route-guard.js?v=3.32" charset="UTF-8"></script>
+    <script src="route-guard.js?v=3.34" charset="UTF-8"></script>
 
     <!-- Custom Styles & Animations -->
-    <link rel="stylesheet" href="styles.css?v=3.30" />
+    <link rel="stylesheet" href="styles.css?v=3.34" />
 
     <!-- Preconnect / DNS Prefetch for faster page reload -->
     <link rel="preconnect" href="https://cdn.tailwindcss.com" />
@@ -314,8 +314,8 @@
               <p class="text-xs text-emerald-200/80 mt-0.5">
                 Upload from Phone or Laptop — everything merges and syncs
                 automatically to Google Drive (<strong class="text-white"
-                  >Osca_India_Political_Assets</strong
-                >) so every device stays updated without repeating settings.
+                  >IndiaStudio_Osca_Vault_V5</strong
+                >) — organized subfolders for posters/PNGs/bills, upload-only isolation &amp; duplicate-free saving.
               </p>
             </div>
           </div>
@@ -431,14 +431,12 @@
             >
               <p class="font-bold text-amber-300 flex items-center gap-1.5">
                 <i class="fa-solid fa-triangle-exclamation"></i>
-                <span
-                  >Google Drive Cloud Sync Update (Unlimited Poster &amp; PNG
-                  Size)</span
+                <span id="gdrive-version-alert-title"
+                  >Google Drive Cloud Sync Update (IndiaStudio Vault v5)</span
                 >
               </p>
-              <p class="text-[11px] text-amber-100/90 leading-relaxed">
-                आपका लाइव Google Apps Script पुराना है। बड़े पोस्टर और PNG बिना
-                किसी साइज लिमिट के Google Drive पर सिंक करने के लिए नीचे
+              <p id="gdrive-version-alert-msg" class="text-[11px] text-amber-100/90 leading-relaxed">
+                आपका लाइव Google Apps Script पुराना है या दूसरी साइट के फोल्डर से जुड़ा है। इस साइट के लिए नया व डुप्लीकेट-फ्री Google Drive फोल्डर (<strong class="text-white">IndiaStudio_Osca_Vault_V5</strong>) और केवल आपके अपलोड किए पोस्टर/PNG/Address सिंक चालू करने के लिए नीचे
                 <strong>Copy Script Code (v5)</strong> दबाएं &rarr;
                 <strong>script.google.com</strong> पर पेस्ट करके
                 <strong
@@ -490,8 +488,27 @@
               rows="8"
               class="w-full font-mono text-xs bg-slate-900 text-emerald-300 p-3 rounded-xl border border-slate-700 focus:outline-none"
             >
-var OSCA_API_VERSION = 5;
-var LEADER_LINK_CIPHER_KEY_GAS = "OSCA_INDIA_E2_LINK_AEAD_KEY_2026_V2";
+var INDIASTUDIO_API_VERSION = 5;
+var IS_SITE_ID = "indiastudio";
+var INDIASTUDIO_VAULT_ROOT_NAME = "IndiaStudio_Osca_Vault_V5";
+var INDIASTUDIO_ROOT_PROP_KEY = "INDIASTUDIO_VAULT_ROOT_V5_ID";
+var INDIASTUDIO_DB_FILENAME = "indiastudio_database_v5.json";
+var INDIASTUDIO_ADDR_FILENAME = "indiastudio_leader_addresses_v5.json";
+var INDIASTUDIO_LOCKS_FILENAME = "indiastudio_security_locks_v5.json";
+var INDIASTUDIO_DB_CACHE_KEY = "ind_v5_db";
+var INDIASTUDIO_SUBFOLDERS = {
+  posters: "01_Posters",
+  pngs: "02_Leader_PNGs",
+  bills: "03_Bills",
+  thumbs: "04_Thumbnails",
+  chunks: "05_Chunks",
+  shares: "06_Share_Links"
+};
+var INDIASTUDIO_CACHE_AST_PREFIX = "ind_v5_ast_";
+var INDIASTUDIO_CACHE_THM_PREFIX = "ind_v5_thm_";
+var INDIASTUDIO_CACHE_SHR_PREFIX = "ind_v5_shr_";
+var _indiaStudioBucketMem = {};
+var LEADER_LINK_CIPHER_KEY_GAS = "INDIASTUDIO_E2_LINK_AEAD_KEY_2026_V5";
 var B64U_ALPHABET_GAS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
 function bytesToBase64UrlGAS(bytes) {
@@ -634,28 +651,237 @@ function leaderSecretMatchesDecodedGAS(storedSecret, decodedTok) {
   return false;
 }
 
-function getOscaFolder() {
-  var props = PropertiesService.getScriptProperties();
-  var cachedId = props.getProperty("OSCA_FOLDER_ID");
-  if (cachedId) {
-    try { return DriveApp.getFolderById(cachedId); } catch (err) {}
+function getIndiaStudioRootFolder() {
+  if (_indiaStudioBucketMem.root) {
+    try {
+      if (!_indiaStudioBucketMem.root.isTrashed || !_indiaStudioBucketMem.root.isTrashed()) {
+        return _indiaStudioBucketMem.root;
+      }
+    } catch (eMem) {}
   }
-  var folderName = "Osca_India_Political_Assets";
-  var folders = DriveApp.getFoldersByName(folderName);
-  var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
-  props.setProperty("OSCA_FOLDER_ID", folder.getId());
-  return folder;
+  var props = PropertiesService.getScriptProperties();
+  var cachedId = props.getProperty(INDIASTUDIO_ROOT_PROP_KEY);
+  if (cachedId) {
+    try {
+      var cachedFolder = DriveApp.getFolderById(cachedId);
+      if (cachedFolder && (!cachedFolder.isTrashed || !cachedFolder.isTrashed()) && cachedFolder.getName() === INDIASTUDIO_VAULT_ROOT_NAME) {
+        _indiaStudioBucketMem.root = cachedFolder;
+        return cachedFolder;
+      }
+    } catch (err) {}
+  }
+  var lock = null;
+  try {
+    lock = LockService.getScriptLock();
+    lock.tryLock(10000);
+  } catch (e) {}
+  try {
+    var cachedIdRetry = props.getProperty(INDIASTUDIO_ROOT_PROP_KEY);
+    if (cachedIdRetry && cachedIdRetry !== cachedId) {
+      try {
+        var retryFolder = DriveApp.getFolderById(cachedIdRetry);
+        if (retryFolder && (!retryFolder.isTrashed || !retryFolder.isTrashed()) && retryFolder.getName() === INDIASTUDIO_VAULT_ROOT_NAME) {
+          _indiaStudioBucketMem.root = retryFolder;
+          return retryFolder;
+        }
+      } catch (err2) {}
+    }
+    var folders = DriveApp.getFoldersByName(INDIASTUDIO_VAULT_ROOT_NAME);
+    var activeFolders = [];
+    while (folders.hasNext()) {
+      var cand = folders.next();
+      if (!cand.isTrashed || !cand.isTrashed()) activeFolders.push(cand);
+    }
+    var folder = null;
+    if (activeFolders.length > 0) {
+      activeFolders.sort(function(a, b) {
+        return a.getDateCreated().getTime() - b.getDateCreated().getTime();
+      });
+      folder = activeFolders[0];
+    } else {
+      folder = DriveApp.createFolder(INDIASTUDIO_VAULT_ROOT_NAME);
+    }
+    props.setProperty(INDIASTUDIO_ROOT_PROP_KEY, folder.getId());
+    _indiaStudioBucketMem.root = folder;
+    return folder;
+  } finally {
+    if (lock) {
+      try { lock.releaseLock(); } catch (relErr) {}
+    }
+  }
 }
 
-function writeTextFile(folder, fileName, content) {
-  var files = folder.getFilesByName(fileName);
-  var file = files.hasNext() ? files.next() : folder.createFile(fileName, "");
-  file.setContent(content);
+function getIndiaStudioBucketFolder(rootFolder, bucketKey) {
+  var subName = INDIASTUDIO_SUBFOLDERS[bucketKey];
+  if (!subName) return rootFolder;
+  if (_indiaStudioBucketMem[bucketKey]) {
+    try {
+      if (!_indiaStudioBucketMem[bucketKey].isTrashed || !_indiaStudioBucketMem[bucketKey].isTrashed()) {
+        return _indiaStudioBucketMem[bucketKey];
+      }
+    } catch (memErr) {}
+  }
+  var props = PropertiesService.getScriptProperties();
+  var propKey = "ISV5_SUB_" + bucketKey.toUpperCase();
+  var cachedSubId = props.getProperty(propKey);
+  if (cachedSubId) {
+    try {
+      var subF = DriveApp.getFolderById(cachedSubId);
+      if (subF && (!subF.isTrashed || !subF.isTrashed()) && subF.getName() === subName) {
+        _indiaStudioBucketMem[bucketKey] = subF;
+        return subF;
+      }
+    } catch (e) {}
+  }
+  var lock = null;
+  try {
+    lock = LockService.getScriptLock();
+    lock.tryLock(10000);
+  } catch (eLock) {}
+  try {
+    var existing = rootFolder.getFoldersByName(subName);
+    var active = [];
+    while (existing.hasNext()) {
+      var c = existing.next();
+      if (!c.isTrashed || !c.isTrashed()) active.push(c);
+    }
+    var picked = null;
+    if (active.length > 0) {
+      active.sort(function(a, b) { return a.getDateCreated().getTime() - b.getDateCreated().getTime(); });
+      picked = active[0];
+    } else {
+      picked = rootFolder.createFolder(subName);
+    }
+    props.setProperty(propKey, picked.getId());
+    _indiaStudioBucketMem[bucketKey] = picked;
+    return picked;
+  } finally {
+    if (lock) {
+      try { lock.releaseLock(); } catch (relErr) {}
+    }
+  }
 }
 
-function readTextFile(folder, fileName) {
-  var files = folder.getFilesByName(fileName);
-  return files.hasNext() ? files.next().getBlob().getDataAsString() : null;
+function resolveIndiaStudioAssetTarget(rootFolder, assetId) {
+  var idStr = String(assetId || "");
+  if (/^(?:ind_|is_)?poster_/i.test(idStr)) {
+    return { folder: getIndiaStudioBucketFolder(rootFolder, "posters"), prefix: "Poster_" };
+  }
+  if (/^(?:ind_|is_)?(?:png1|png2)_/i.test(idStr)) {
+    return { folder: getIndiaStudioBucketFolder(rootFolder, "pngs"), prefix: "PNG_" };
+  }
+  if (/^(?:ind_|is_)?bill_/i.test(idStr)) {
+    return { folder: getIndiaStudioBucketFolder(rootFolder, "bills"), prefix: "Bill_" };
+  }
+  return { folder: rootFolder, prefix: "Media_" };
+}
+
+function writeIndiaStudioFileAtomic(folder, fileName, content) {
+  var cleanName = String(fileName || "").trim();
+  if (!cleanName) return;
+  var lock = null;
+  try {
+    lock = LockService.getScriptLock();
+    lock.tryLock(15000);
+  } catch (e) {}
+  try {
+    var files = folder.getFilesByName(cleanName);
+    var active = [];
+    while (files.hasNext()) {
+      var f = files.next();
+      if (!f.isTrashed || !f.isTrashed()) active.push(f);
+    }
+    if (active.length === 0) {
+      folder.createFile(cleanName, content);
+      return;
+    }
+    active.sort(function(a, b) {
+      return b.getLastUpdated().getTime() - a.getLastUpdated().getTime();
+    });
+    var primary = active[0];
+    primary.setContent(content);
+    for (var di = 1; di < active.length; di++) {
+      try { active[di].setTrashed(true); } catch (trErr) {}
+    }
+  } finally {
+    if (lock) {
+      try { lock.releaseLock(); } catch (relErr) {}
+    }
+  }
+}
+
+function readIndiaStudioFileLatest(folder, fileName) {
+  var cleanName = String(fileName || "").trim();
+  if (!cleanName) return null;
+  var files = folder.getFilesByName(cleanName);
+  var best = null;
+  var bestTime = -1;
+  while (files.hasNext()) {
+    var f = files.next();
+    if (f.isTrashed && f.isTrashed()) continue;
+    var ts = 0;
+    try { ts = f.getLastUpdated().getTime(); } catch (e) {}
+    if (!best || ts > bestTime) {
+      best = f;
+      bestTime = ts;
+    }
+  }
+  return best ? best.getBlob().getDataAsString() : null;
+}
+
+function trashIndiaStudioFilesByName(folder, fileName) {
+  var cleanName = String(fileName || "").trim();
+  if (!cleanName) return 0;
+  var files = folder.getFilesByName(cleanName);
+  var count = 0;
+  while (files.hasNext()) {
+    var f = files.next();
+    if (!f.isTrashed || !f.isTrashed()) {
+      try { f.setTrashed(true); count++; } catch (e) {}
+    }
+  }
+  return count;
+}
+
+function saveIndiaStudioAddressBook(rootFolder, stateObj) {
+  if (!stateObj || !Array.isArray(stateObj.leaders)) return;
+  var addressEntries = [];
+  for (var i = 0; i < stateObj.leaders.length; i++) {
+    var l = stateObj.leaders[i];
+    if (!l || l.isDeleted) continue;
+    var nm = String(l.name || "").trim();
+    var ph = String(l.phone || "").trim();
+    var addr = String(l.address || "").trim();
+    if (addr || ph || (nm && !/^Leader\s*#?\d*$/i.test(nm))) {
+      addressEntries.push({
+        id: l.id,
+        number: l.number,
+        name: nm,
+        phone: ph,
+        address: addr,
+        updatedAt: l.updatedAt || 0
+      });
+    }
+  }
+  writeIndiaStudioFileAtomic(rootFolder, INDIASTUDIO_ADDR_FILENAME, JSON.stringify({
+    siteId: IS_SITE_ID,
+    updatedAt: Date.now(),
+    totalSaved: addressEntries.length,
+    addresses: addressEntries
+  }));
+}
+
+function saveIndiaStudioDatabaseAtomic(rootFolder, stateObjOrStr) {
+  var stateObj = typeof stateObjOrStr === "string" ? (JSON.parse(stateObjOrStr || "{}") || {}) : (stateObjOrStr || {});
+  stateObj.siteId = IS_SITE_ID;
+  stateObj.initialized = true;
+  stateObj.apiVersion = INDIASTUDIO_API_VERSION;
+  var outStr = JSON.stringify(stateObj);
+  writeIndiaStudioFileAtomic(rootFolder, INDIASTUDIO_DB_FILENAME, outStr);
+  try { saveIndiaStudioAddressBook(rootFolder, stateObj); } catch (addrErr) {}
+  clearCacheKeyChunks(INDIASTUDIO_DB_CACHE_KEY);
+  cachePutLarge(INDIASTUDIO_DB_CACHE_KEY, outStr);
+  return outStr;
 }
 
 function cachePutLarge(key, str) {
@@ -695,86 +921,107 @@ function cacheGetLarge(key) {
   }
 }
 
-function readAssetManifestFast(folder, assetId) {
-  var raw = readTextFile(folder, "asset_" + assetId + "_manifest.json");
+function readAssetManifestFast(rootFolder, assetId) {
+  var tgt = resolveIndiaStudioAssetTarget(rootFolder, assetId);
+  var raw = readIndiaStudioFileLatest(tgt.folder, tgt.prefix + assetId + ".manifest.json") ||
+            readIndiaStudioFileLatest(rootFolder, tgt.prefix + assetId + ".manifest.json");
   if (!raw) return null;
   try { return JSON.parse(raw); } catch (err) { return null; }
 }
 
-function readAssetChunkFast(folder, assetId, chunkIdx) {
-  return readTextFile(folder, "chunk_" + assetId + "_" + chunkIdx + ".txt");
+function readAssetChunkFast(rootFolder, assetId, chunkIdx) {
+  var chunkFolder = getIndiaStudioBucketFolder(rootFolder, "chunks");
+  return readIndiaStudioFileLatest(chunkFolder, "Chunk_" + assetId + "_" + chunkIdx + ".txt") ||
+         readIndiaStudioFileLatest(rootFolder, "Chunk_" + assetId + "_" + chunkIdx + ".txt");
 }
 
-function readAssetFast(folder, assetId) {
+function readIndiaStudioAsset(rootFolder, assetId) {
   if (!assetId) return null;
-  var cacheKey = "ast_" + assetId;
+  var cacheKey = INDIASTUDIO_CACHE_AST_PREFIX + assetId;
   var cached = cacheGetLarge(cacheKey);
   if (cached) return cached;
-  var manifest = readAssetManifestFast(folder, assetId);
+  var manifest = readAssetManifestFast(rootFolder, assetId);
   if (manifest && manifest.chunks > 0) {
     if (manifest.totalLength && manifest.totalLength > 8500000) {
       return null;
     }
     var joined = "";
     for (var ci = 0; ci < manifest.chunks; ci++) {
-      var part = readAssetChunkFast(folder, assetId, ci);
+      var part = readAssetChunkFast(rootFolder, assetId, ci);
       if (part === null) return null;
       joined += part;
     }
     if (joined) cachePutLarge(cacheKey, joined);
     return joined || null;
   }
-  var raw = readTextFile(folder, "asset_" + assetId + ".txt");
+  var tgt = resolveIndiaStudioAssetTarget(rootFolder, assetId);
+  var raw = readIndiaStudioFileLatest(tgt.folder, tgt.prefix + assetId + ".txt") ||
+            readIndiaStudioFileLatest(rootFolder, tgt.prefix + assetId + ".txt");
   if (raw) cachePutLarge(cacheKey, raw);
   return raw;
 }
 
-function writeAssetFast(folder, assetId, dataUrl) {
-  writeTextFile(folder, "asset_" + assetId + ".txt", dataUrl);
-  cachePutLarge("ast_" + assetId, dataUrl);
+function writeIndiaStudioAsset(rootFolder, assetId, dataUrl) {
+  var tgt = resolveIndiaStudioAssetTarget(rootFolder, assetId);
+  writeIndiaStudioFileAtomic(tgt.folder, tgt.prefix + assetId + ".txt", dataUrl);
+  var prevMan = readAssetManifestFast(rootFolder, assetId);
+  if (prevMan && prevMan.chunks > 0) {
+    var chunkFolder = getIndiaStudioBucketFolder(rootFolder, "chunks");
+    for (var mc = 0; mc < prevMan.chunks; mc++) {
+      trashIndiaStudioFilesByName(chunkFolder, "Chunk_" + assetId + "_" + mc + ".txt");
+    }
+    trashIndiaStudioFilesByName(tgt.folder, tgt.prefix + assetId + ".manifest.json");
+  }
+  cachePutLarge(INDIASTUDIO_CACHE_AST_PREFIX + assetId, dataUrl);
 }
 
-function writeThumbFast(folder, assetId, thumbDataUrl) {
+function writeIndiaStudioThumb(rootFolder, assetId, thumbDataUrl) {
   if (!assetId || !thumbDataUrl) return;
-  writeTextFile(folder, "thumb_" + assetId + ".txt", thumbDataUrl);
-  cachePutLarge("thm_" + assetId, thumbDataUrl);
+  var thmFolder = getIndiaStudioBucketFolder(rootFolder, "thumbs");
+  writeIndiaStudioFileAtomic(thmFolder, "Thumb_" + assetId + ".txt", thumbDataUrl);
+  cachePutLarge(INDIASTUDIO_CACHE_THM_PREFIX + assetId, thumbDataUrl);
 }
 
-function readAssetThumbFast(folder, assetId) {
+function readIndiaStudioThumb(rootFolder, assetId) {
   if (!assetId) return null;
-  var cacheKey = "thm_" + assetId;
+  var cacheKey = INDIASTUDIO_CACHE_THM_PREFIX + assetId;
   var cached = cacheGetLarge(cacheKey);
   if (cached) return cached;
-  var thumbRaw = readTextFile(folder, "thumb_" + assetId + ".txt");
+  var thmFolder = getIndiaStudioBucketFolder(rootFolder, "thumbs");
+  var thumbRaw = readIndiaStudioFileLatest(thmFolder, "Thumb_" + assetId + ".txt") ||
+                 readIndiaStudioFileLatest(rootFolder, "Thumb_" + assetId + ".txt");
   if (thumbRaw) {
     cachePutLarge(cacheKey, thumbRaw);
     return thumbRaw;
   }
-  var full = readAssetFast(folder, assetId);
+  var full = readIndiaStudioAsset(rootFolder, assetId);
   if (full && full.indexOf("https://drive.google.com/thumbnail?") !== -1) {
     return full.replace(/sz=w\d+/i, "sz=w400");
   }
   return full || null;
 }
 
-function readShareRecordFast(folder, shareId) {
+function readShareRecordFast(rootFolder, shareId) {
   if (!shareId || !/^[a-zA-Z0-9_-]{8,64}$/.test(String(shareId))) return null;
-  var cacheKey = "shr_" + shareId;
+  var cacheKey = INDIASTUDIO_CACHE_SHR_PREFIX + shareId;
   var cached = cacheGetLarge(cacheKey);
   if (cached) {
     try { return JSON.parse(cached); } catch (e) {}
   }
-  var raw = readTextFile(folder, "share_" + shareId + ".json");
+  var shareFolder = getIndiaStudioBucketFolder(rootFolder, "shares");
+  var raw = readIndiaStudioFileLatest(shareFolder, "Share_" + shareId + ".json") ||
+            readIndiaStudioFileLatest(rootFolder, "Share_" + shareId + ".json");
   if (!raw) return null;
   cachePutLarge(cacheKey, raw);
   try { return JSON.parse(raw); } catch (err) { return null; }
 }
 
-function writeShareRecordFast(folder, shareObj) {
+function writeShareRecordFast(rootFolder, shareObj) {
   var jsonStr = JSON.stringify(shareObj);
-  writeTextFile(folder, "share_" + shareObj.shareId + ".json", jsonStr);
-  clearCacheKeyChunks("shr_" + shareObj.shareId);
-  cachePutLarge("shr_" + shareObj.shareId, jsonStr);
+  var shareFolder = getIndiaStudioBucketFolder(rootFolder, "shares");
+  writeIndiaStudioFileAtomic(shareFolder, "Share_" + shareObj.shareId + ".json", jsonStr);
+  clearCacheKeyChunks(INDIASTUDIO_CACHE_SHR_PREFIX + shareObj.shareId);
+  cachePutLarge(INDIASTUDIO_CACHE_SHR_PREFIX + shareObj.shareId, jsonStr);
 }
 
 function getAvailableDateCountsGAS(stateObj, deletedMap) {
@@ -796,11 +1043,11 @@ function getAvailableDateCountsGAS(stateObj, deletedMap) {
   return counts;
 }
 
-function readStateJsonFast(folder) {
-  var cached = cacheGetLarge("osca_state");
+function readDatabaseJsonFast(rootFolder) {
+  var cached = cacheGetLarge(INDIASTUDIO_DB_CACHE_KEY);
   if (cached) return cached;
-  var content = readTextFile(folder, "osca_state.json") || "{}";
-  cachePutLarge("osca_state", content);
+  var content = readIndiaStudioFileLatest(rootFolder, INDIASTUDIO_DB_FILENAME) || "{}";
+  cachePutLarge(INDIASTUDIO_DB_CACHE_KEY, content);
   return content;
 }
 
@@ -840,7 +1087,7 @@ function dateFromTimestampGAS(ms) {
 }
 
 function nativeFileToAssetUrlGAS(folder, file, assetId) {
-  var existing = readAssetFast(folder, assetId);
+  var existing = readIndiaStudioAsset(folder, assetId);
   if (existing) return existing;
   var mime = "";
   try { mime = file.getMimeType() || ""; } catch (e) {}
@@ -850,7 +1097,7 @@ function nativeFileToAssetUrlGAS(folder, file, assetId) {
       var b64 = Utilities.base64Encode(blob.getBytes());
       var bMime = mime || blob.getContentType() || "image/png";
       var dataUrl = "data:" + bMime + ";base64," + b64;
-      writeAssetFast(folder, assetId, dataUrl);
+      writeIndiaStudioAsset(folder, assetId, dataUrl);
       return "__ASSET_REF__";
     }
   } catch (err) {}
@@ -869,7 +1116,7 @@ function findOrCreateLeaderGAS(leaders, num, preferredName) {
   }
   var obj = {
     id: String(num), number: num, name: preferredName || ("Leader #" + num),
-    phone: "", customShareLink: "", png1: null, png1Id: null, png2: null, png2Id: null, bill: null, updatedAt: Date.now()
+    phone: "", address: "", customShareLink: "", png1: null, png1Id: null, png2: null, png2Id: null, bill: null, updatedAt: Date.now()
   };
   leaders.push(obj);
   return obj;
@@ -891,8 +1138,8 @@ function matchLeaderFromLabelGAS(leaders, rawLabel) {
   return null;
 }
 
-function scanAndRecoverStateFromDrive(folder) {
-  var raw = readTextFile(folder, "osca_state.json") || "{}";
+function scanAndRecoverIndiaStudioDrive(rootFolder) {
+  var raw = readIndiaStudioFileLatest(rootFolder, INDIASTUDIO_DB_FILENAME) || "{}";
   var stateObj = {};
   try { stateObj = JSON.parse(raw) || {}; } catch (err) { stateObj = {}; }
 
@@ -940,47 +1187,50 @@ function scanAndRecoverStateFromDrive(folder) {
     knownPosterIds[posterObj.id] = true;
   }
 
-  var rootFiles = folder.getFiles();
-  while (rootFiles.hasNext()) {
-    var f = rootFiles.next();
-    if (f.isTrashed && f.isTrashed()) continue;
-    var fname = f.getName();
-    if (fname === "osca_state.json") continue;
+  // Strictly inspect ONLY files uploaded via IndiaStudio inside its dedicated upload buckets (never sweep external Drive images/folders)
+  var scanFolders = [
+    { fld: getIndiaStudioBucketFolder(rootFolder, "posters"), prefix: "Poster_" },
+    { fld: getIndiaStudioBucketFolder(rootFolder, "pngs"), prefix: "PNG_" },
+    { fld: getIndiaStudioBucketFolder(rootFolder, "bills"), prefix: "Bill_" }
+  ];
+  for (var bi = 0; bi < scanFolders.length; bi++) {
+    var bucket = scanFolders[bi];
+    var filesIt = bucket.fld.getFiles();
+    while (filesIt.hasNext()) {
+      var f = filesIt.next();
+      if (f.isTrashed && f.isTrashed()) continue;
+      var fname = f.getName();
+      if (fname.indexOf(bucket.prefix) !== 0) continue;
+      var assetId = "";
+      if (fname.slice(-14) === ".manifest.json") {
+        assetId = fname.slice(bucket.prefix.length, -14);
+      } else if (fname.slice(-4) === ".txt") {
+        assetId = fname.slice(bucket.prefix.length, -4);
+      }
+      if (!assetId || isDeletedId(assetId)) continue;
 
-    var assetIdFromFile = "";
-    if (fname.indexOf("asset_") === 0 && fname.slice(-14) === "_manifest.json") {
-      assetIdFromFile = fname.slice(6, -14);
-    } else if (fname.indexOf("asset_") === 0 && fname.slice(-4) === ".txt") {
-      assetIdFromFile = fname.slice(6, -4);
-    }
-    if (assetIdFromFile) {
-      var assetId = assetIdFromFile;
-      if (isDeletedId(assetId)) continue;
-
-      var lm = assetId.match(/^(png1|png2|bill)_(?:leader_)?(.+?)(?:_(\d{4}-\d{2}-\d{2}))?(?:_(\d+))?$/);
+      var lm = assetId.match(/^(?:ind_|is_)?(png1|png2|bill)_(?:leader_)?(\d+)(?:_(\d{4}-\d{2}-\d{2}))?(?:_(\d{10,13}))?(?:_[a-z0-9]+)*$/i);
       if (lm) {
-        var slot = lm[1];
+        var slot = String(lm[1]).toLowerCase();
         var lidNum = parseInt(String(lm[2]).replace(/^leader_/i, ""), 10);
         if (lidNum >= 1 && deletedLeaderIds.indexOf(String(lidNum)) === -1 && purgedLeaderIds.indexOf(String(lidNum)) === -1) {
           var targetL = findOrCreateLeaderGAS(leaders, lidNum, "");
           var assetTs = lm[4] ? parseInt(lm[4], 10) : f.getLastUpdated().getTime();
           var assetDateStr = (lm[3] ? normalizeDateStrGAS(lm[3]) : "") || normalizeDateStrGAS(assetId) || dateFromTimestampGAS(assetTs);
           var existingIdForSlot = slot === "png1" ? targetL.png1Id : slot === "png2" ? targetL.png2Id : null;
-          var existingMatchTs = existingIdForSlot && existingIdForSlot.match(/_(\d+)$/);
+          var existingMatchTs = existingIdForSlot && existingIdForSlot.match(/_(\d{10,13})(?:_[a-z0-9]+)*$/i);
           var existingSlotTs = existingMatchTs ? parseInt(existingMatchTs[1], 10) : 0;
-          if (!targetL.isDeleted) {
-            if (slot === "png1" || slot === "png2") {
-              if (!targetL.pngsByDate) targetL.pngsByDate = {};
-              if (!targetL.pngsByDate[assetDateStr]) targetL.pngsByDate[assetDateStr] = {};
-              var dayBucket = targetL.pngsByDate[assetDateStr];
-              var prevDayId = dayBucket[slot + "Id"];
-              var prevDayMatchTs = prevDayId && prevDayId.match(/_(\d+)$/);
-              var prevDayTs = prevDayMatchTs ? parseInt(prevDayMatchTs[1], 10) : 0;
-              if (!dayBucket[slot] || !prevDayId || assetTs >= prevDayTs) {
-                dayBucket[slot] = "__ASSET_REF__";
-                dayBucket[slot + "Id"] = assetId;
-                dayBucket[slot + "Date"] = assetDateStr;
-              }
+          if (!targetL.isDeleted && (slot === "png1" || slot === "png2")) {
+            if (!targetL.pngsByDate) targetL.pngsByDate = {};
+            if (!targetL.pngsByDate[assetDateStr]) targetL.pngsByDate[assetDateStr] = {};
+            var dayBucket = targetL.pngsByDate[assetDateStr];
+            var prevDayId = dayBucket[slot + "Id"];
+            var prevDayMatchTs = prevDayId && prevDayId.match(/_(\d{10,13})(?:_[a-z0-9]+)*$/i);
+            var prevDayTs = prevDayMatchTs ? parseInt(prevDayMatchTs[1], 10) : 0;
+            if (!dayBucket[slot] || !prevDayId || assetTs >= prevDayTs) {
+              dayBucket[slot] = "__ASSET_REF__";
+              dayBucket[slot + "Id"] = assetId;
+              dayBucket[slot + "Date"] = assetDateStr;
             }
           }
           if (!targetL.isDeleted && (!knownLeaderAssets[assetId] || assetTs >= existingSlotTs)) {
@@ -989,7 +1239,7 @@ function scanAndRecoverStateFromDrive(folder) {
             } else if (slot === "png2" && (!targetL.png2 || (!existingIdForSlot || assetTs >= existingSlotTs))) {
               targetL.png2 = "__ASSET_REF__"; targetL.png2Id = assetId; targetL.png2Date = assetDateStr; if (!targetL.updatedAt || assetTs > targetL.updatedAt) targetL.updatedAt = assetTs;
             } else if (slot === "bill" && !targetL.bill) {
-              targetL.bill = { id: assetId, name: "Restored Bill", type: "application/octet-stream", isAssetRef: true };
+              targetL.bill = { id: assetId, name: "Restored_Bill.pdf", type: "application/pdf", isAssetRef: true };
             }
           }
           knownLeaderAssets[assetId] = true;
@@ -997,106 +1247,20 @@ function scanAndRecoverStateFromDrive(folder) {
         continue;
       }
 
-      if (assetId.indexOf("poster_") === 0 && !knownPosterIds[assetId]) {
-        var pm = assetId.match(/^poster_(?:(\d{4}-\d{2}-\d{2})_)?(\d{10,13})/);
+      if (/^(?:ind_|is_)?poster_/i.test(assetId) && !knownPosterIds[assetId]) {
+        var pm = assetId.match(/^(?:ind_|is_)?poster_(?:(\d{4}-\d{2}-\d{2})_)?(\d{10,13})/i);
         var dKey = (pm && pm[1] ? normalizeDateStrGAS(pm[1]) : "") || normalizeDateStrGAS(assetId) || dateFromTimestampGAS(pm && pm[2] ? parseInt(pm[2], 10) : f.getDateCreated().getTime());
         addPosterIfNew(dKey, {
-          id: assetId, name: "Restored Poster", dateKey: dKey, uploadedAt: f.getDateCreated().getTime(), isAssetRef: true
+          id: assetId, name: "IndiaStudio_Poster_" + dKey + ".jpg", dateKey: dKey, uploadedAt: f.getDateCreated().getTime(), isAssetRef: true
         });
-      }
-      continue;
-    }
-
-    var mime = f.getMimeType() || "";
-    var driveAid = "drive_" + f.getId();
-    if (isDeletedId(driveAid)) continue;
-    var fDate = normalizeDateStrGAS(fname);
-    if (mime.indexOf("image/") === 0) {
-      if (fDate) {
-        if (!knownPosterIds[driveAid]) {
-          var val = nativeFileToAssetUrlGAS(folder, f, driveAid);
-          addPosterIfNew(fDate, val === "__ASSET_REF__"
-            ? { id: driveAid, name: fname, uploadedAt: f.getDateCreated().getTime(), isAssetRef: true }
-            : { id: driveAid, name: fname, dataUrl: val, uploadedAt: f.getDateCreated().getTime() });
-        }
-      } else {
-        var baseName = fname.replace(/\.[^.]+$/, "");
-        var matchedL = matchLeaderFromLabelGAS(leaders, baseName);
-        if (matchedL && !matchedL.isDeleted && deletedLeaderIds.indexOf(String(matchedL.number)) === -1 && !knownLeaderAssets[driveAid]) {
-          var isSecond = /(?:png2|frame\s*2|_2\b)/i.test(baseName);
-          var lVal = nativeFileToAssetUrlGAS(folder, f, driveAid);
-          var fDateCreated = dateFromTimestampGAS(f.getDateCreated().getTime());
-          if (isSecond && !matchedL.png2) {
-            matchedL.png2 = lVal; matchedL.png2Id = driveAid; matchedL.png2Date = fDateCreated; knownLeaderAssets[driveAid] = true;
-          } else if (!matchedL.png1) {
-            matchedL.png1 = lVal; matchedL.png1Id = driveAid; matchedL.png1Date = fDateCreated; knownLeaderAssets[driveAid] = true;
-          } else if (!matchedL.png2) {
-            matchedL.png2 = lVal; matchedL.png2Id = driveAid; matchedL.png2Date = fDateCreated; knownLeaderAssets[driveAid] = true;
-          }
-        }
-      }
-    }
-  }
-
-  var subFolders = folder.getFolders();
-  while (subFolders.hasNext()) {
-    var sf = subFolders.next();
-    if (sf.isTrashed && sf.isTrashed()) continue;
-    var sfName = sf.getName();
-    var folderDate = normalizeDateStrGAS(sfName);
-    if (folderDate) {
-      var dFiles = sf.getFiles();
-      while (dFiles.hasNext()) {
-        var df = dFiles.next();
-        if (df.isTrashed && df.isTrashed()) continue;
-        var dfMime = df.getMimeType() || "";
-        var dfName = df.getName();
-        var dAid = "drive_" + df.getId();
-        if (isDeletedId(dAid)) continue;
-        if (dfMime.indexOf("image/") === 0 && !knownPosterIds[dAid]) {
-          var dVal = nativeFileToAssetUrlGAS(folder, df, dAid);
-          addPosterIfNew(folderDate, dVal === "__ASSET_REF__"
-            ? { id: dAid, name: dfName, uploadedAt: df.getDateCreated().getTime(), isAssetRef: true }
-            : { id: dAid, name: dfName, dataUrl: dVal, uploadedAt: df.getDateCreated().getTime() });
-        }
-      }
-    } else {
-      var folderLeader = matchLeaderFromLabelGAS(leaders, sfName);
-      if (folderLeader && !folderLeader.isDeleted && deletedLeaderIds.indexOf(String(folderLeader.number)) === -1) {
-        var lFiles = sf.getFiles();
-        while (lFiles.hasNext()) {
-          var lf = lFiles.next();
-          if (lf.isTrashed && lf.isTrashed()) continue;
-          var lMime = lf.getMimeType() || "";
-          var lName = lf.getName();
-          var lAid = "drive_" + lf.getId();
-          if (knownLeaderAssets[lAid] || isDeletedId(lAid)) continue;
-          var lDate = dateFromTimestampGAS(lf.getDateCreated().getTime());
-          if (/bill/i.test(lName) || lMime === "application/pdf") {
-            if (!folderLeader.bill) {
-              var bVal = nativeFileToAssetUrlGAS(folder, lf, lAid);
-              folderLeader.bill = bVal === "__ASSET_REF__"
-                ? { id: lAid, name: lName, type: lMime, isAssetRef: true }
-                : { id: lAid, name: lName, type: lMime, dataUrl: bVal };
-              knownLeaderAssets[lAid] = true;
-            }
-          } else if (lMime.indexOf("image/") === 0) {
-            var imgVal = nativeFileToAssetUrlGAS(folder, lf, lAid);
-            if (/(?:png2|frame\s*2|_2\b)/i.test(lName) && !folderLeader.png2) {
-              folderLeader.png2 = imgVal; folderLeader.png2Id = lAid; folderLeader.png2Date = lDate; knownLeaderAssets[lAid] = true;
-            } else if (!folderLeader.png1) {
-              folderLeader.png1 = imgVal; folderLeader.png1Id = lAid; folderLeader.png1Date = lDate; knownLeaderAssets[lAid] = true;
-            } else if (!folderLeader.png2) {
-              folderLeader.png2 = imgVal; folderLeader.png2Id = lAid; folderLeader.png2Date = lDate; knownLeaderAssets[lAid] = true;
-            }
-          }
-        }
       }
     }
   }
 
   var recovered = {
-    apiVersion: OSCA_API_VERSION,
+    siteId: IS_SITE_ID,
+    initialized: true,
+    apiVersion: INDIASTUDIO_API_VERSION,
     postersByDate: postersByDate,
     leaders: leaders,
     deletedAssetIds: deletedIds.slice(-1500),
@@ -1104,10 +1268,7 @@ function scanAndRecoverStateFromDrive(folder) {
     purgedLeaderIds: purgedLeaderIds.slice(-500),
     savedAt: Date.now()
   };
-  var outStr = JSON.stringify(recovered);
-  writeTextFile(folder, "osca_state.json", outStr);
-  clearCacheKeyChunks("osca_state");
-  cachePutLarge("osca_state", outStr);
+  saveIndiaStudioDatabaseAtomic(rootFolder, recovered);
   return recovered;
 }
 
@@ -1124,18 +1285,16 @@ function clearCacheKeyChunks(prefix) {
   } catch (err) {}
 }
 
-function deleteLeaderCompletelyFromDrive(folder, data) {
+function deleteIndiaStudioLeaderAtomic(rootFolder, data) {
   var lid = String(data.leaderId || "").replace(/^leader_/i, "");
   var lnum = String(data.leaderNumber || lid || "");
-  var lname = String(data.leaderName || "").trim().toLowerCase();
   var explicitIds = Array.isArray(data.assetIds) ? data.assetIds : [];
   var trashedIds = {};
   for (var x = 0; x < explicitIds.length; x++) {
     if (explicitIds[x]) trashedIds[explicitIds[x]] = true;
   }
 
-  // Read state first so any PNG/bill assetIds still on the stored leader record are also trashed
-  var rawState = readTextFile(folder, "osca_state.json") || "{}";
+  var rawState = readIndiaStudioFileLatest(rootFolder, INDIASTUDIO_DB_FILENAME) || "{}";
   var stateObj = {};
   try { stateObj = JSON.parse(rawState) || {}; } catch (err) { stateObj = {}; }
   var leaders = Array.isArray(stateObj.leaders) ? stateObj.leaders : [];
@@ -1161,79 +1320,48 @@ function deleteLeaderCompletelyFromDrive(folder, data) {
     }
   }
 
-  var assetPrefixes = [];
+  var pngFolder = getIndiaStudioBucketFolder(rootFolder, "pngs");
+  var billFolder = getIndiaStudioBucketFolder(rootFolder, "bills");
+  var thmFolder = getIndiaStudioBucketFolder(rootFolder, "thumbs");
+  var chkFolder = getIndiaStudioBucketFolder(rootFolder, "chunks");
+
+  var idPrefixes = [];
   if (lnum) {
-    assetPrefixes.push("asset_png1_" + lnum + "_");
-    assetPrefixes.push("asset_png2_" + lnum + "_");
-    assetPrefixes.push("asset_bill_" + lnum + "_");
-    assetPrefixes.push("asset_png1_leader_" + lnum + "_");
-    assetPrefixes.push("asset_png2_leader_" + lnum + "_");
-    assetPrefixes.push("asset_bill_leader_" + lnum + "_");
-    assetPrefixes.push("chunk_png1_" + lnum + "_");
-    assetPrefixes.push("chunk_png2_" + lnum + "_");
-    assetPrefixes.push("chunk_png1_leader_" + lnum + "_");
-    assetPrefixes.push("chunk_png2_leader_" + lnum + "_");
-    assetPrefixes.push("thumb_png1_" + lnum + "_");
-    assetPrefixes.push("thumb_png2_" + lnum + "_");
+    ["ind_", "is_", ""].forEach(function(ip) {
+      ["png1", "png2", "bill"].forEach(function(sl) {
+        idPrefixes.push(ip + sl + "_" + lnum + "_");
+        idPrefixes.push(ip + sl + "_leader_" + lnum + "_");
+      });
+    });
   }
-
-  var files = folder.getFiles();
-  while (files.hasNext()) {
-    var f = files.next();
-    var fn = f.getName();
-    if (fn === "osca_state.json") continue;
-
-    var shouldTrash = false;
-    if (fn.indexOf("asset_") === 0 && fn.slice(-14) === "_manifest.json") {
-      var maid = fn.slice(6, -14);
-      if (trashedIds[maid]) shouldTrash = true;
-    } else if (fn.indexOf("asset_") === 0 && fn.slice(-4) === ".txt") {
-      var aid = fn.slice(6, -4);
-      if (trashedIds[aid]) shouldTrash = true;
-    } else if (fn.indexOf("thumb_") === 0 && fn.slice(-4) === ".txt") {
-      var taid = fn.slice(6, -4);
-      if (trashedIds[taid]) shouldTrash = true;
-    } else if (fn.indexOf("chunk_") === 0 && fn.slice(-4) === ".txt") {
-      for (var tidKey in trashedIds) {
-        if (fn.indexOf("chunk_" + tidKey + "_") === 0) {
-          shouldTrash = true;
-          break;
-        }
+  var cleanMatchingBucket = function(bFolder, fPrefix) {
+    var it = bFolder.getFiles();
+    while (it.hasNext()) {
+      var f = it.next();
+      if (f.isTrashed && f.isTrashed()) continue;
+      var fn = f.getName();
+      if (fn.indexOf(fPrefix) !== 0) continue;
+      var body = fn.slice(fPrefix.length);
+      var coreId = body.replace(/\.(?:manifest\.json|txt)$/i, "");
+      var hit = Boolean(trashedIds[coreId]);
+      for (var k = 0; !hit && k < idPrefixes.length; k++) {
+        if (coreId.indexOf(idPrefixes[k]) === 0) hit = true;
+      }
+      if (hit) {
+        f.setTrashed(true);
+        if (coreId && coreId.indexOf("_") !== -1) trashedIds[coreId] = true;
       }
     }
-    for (var p = 0; p < assetPrefixes.length && !shouldTrash; p++) {
-      if (fn.indexOf(assetPrefixes[p]) === 0) {
-        shouldTrash = true;
-      }
-    }
-    if (shouldTrash) {
-      f.setTrashed(true);
-    }
-  }
-
-  // Also trash any dedicated Drive subfolder matching that leader's #number or name
-  var subFolders = folder.getFolders();
-  while (subFolders.hasNext()) {
-    var sf = subFolders.next();
-    var sfName = sf.getName().trim();
-    var nm = sfName.match(/^(?:leader\s*)?#?\s*(\d+)(?:\s*[-_:]|$)/i);
-    var matchNum = nm && lnum && String(parseInt(nm[1], 10)) === lnum;
-    var matchName = lname && lname !== ("leader #" + lnum) && sfName.toLowerCase() === lname;
-    if (matchNum || matchName) {
-      var sfFiles = sf.getFiles();
-      while (sfFiles.hasNext()) {
-        var sff = sfFiles.next();
-        var dAid = "drive_" + sff.getId();
-        trashedIds[dAid] = true;
-        clearCacheKeyChunks("ast_" + dAid);
-      }
-      sf.setTrashed(true);
-    }
-  }
+  };
+  cleanMatchingBucket(pngFolder, "PNG_");
+  cleanMatchingBucket(billFolder, "Bill_");
+  cleanMatchingBucket(thmFolder, "Thumb_");
+  cleanMatchingBucket(chkFolder, "Chunk_");
 
   for (var tid in trashedIds) {
     if (deletedAssetIds.indexOf(tid) === -1) deletedAssetIds.push(tid);
-    clearCacheKeyChunks("ast_" + tid);
+    clearCacheKeyChunks(INDIASTUDIO_CACHE_AST_PREFIX + tid);
+    clearCacheKeyChunks(INDIASTUDIO_CACHE_THM_PREFIX + tid);
   }
   if (resetSlotKeep) {
     if (lnum) {
@@ -1241,65 +1369,26 @@ function deleteLeaderCompletelyFromDrive(folder, data) {
       purgedLeaderIds = purgedLeaderIds.filter(function(x) { return String(x).replace(/^leader_/i, "") !== lnum; });
     }
   } else {
-    if (lnum && deletedLeaderIds.indexOf(lnum) === -1) {
-      deletedLeaderIds.push(lnum);
-    }
-    if (removeSlotPermanent && lnum && purgedLeaderIds.indexOf(lnum) === -1) {
-      purgedLeaderIds.push(lnum);
-    }
+    if (lnum && deletedLeaderIds.indexOf(lnum) === -1) deletedLeaderIds.push(lnum);
+    if (removeSlotPermanent && lnum && purgedLeaderIds.indexOf(lnum) === -1) purgedLeaderIds.push(lnum);
   }
 
   var nowTs = Date.now();
   var makeResetLeaderEntry = function(idStr, numInt) {
     return {
-      id: idStr,
-      number: numInt,
-      name: "",
-      nameDate: "",
-      namesByDate: {},
-      lastLinkedName: "",
-      phone: "",
-      address: "",
-      portalPassword: "",
-      portalPasswordHash: "",
-      shareSecret: "",
-      shareSalt: "",
-      customShareLink: "",
-      png1: null,
-      png1Id: null,
-      png1Date: "",
-      png2: null,
-      png2Id: null,
-      png2Date: "",
-      pngsByDate: {},
-      bill: null,
-      billMeta: null,
-      isDeleted: false,
-      deletedAt: 0,
-      updatedAt: nowTs
+      id: idStr, number: numInt, name: "", nameDate: "", namesByDate: {}, lastLinkedName: "",
+      phone: "", address: "", portalPassword: "", portalPasswordHash: "",
+      shareSecret: "", shareSalt: "", customShareLink: "",
+      png1: null, png1Id: null, png1Date: "", png2: null, png2Id: null, png2Date: "",
+      pngsByDate: {}, bill: null, billMeta: null, isDeleted: false, deletedAt: 0, updatedAt: nowTs
     };
   };
   var makeDeletedLeaderEntry = function(idStr, numInt) {
     return {
-      id: idStr,
-      number: numInt,
-      name: "",
-      nameDate: "",
-      namesByDate: {},
-      phone: "",
-      address: "",
-      portalPassword: "",
-      portalPasswordHash: "",
-      customShareLink: "",
-      png1: null,
-      png1Id: null,
-      png2: null,
-      png2Id: null,
-      bill: null,
-      billMeta: null,
-      isDeleted: true,
-      deletedAt: nowTs,
-      updatedAt: nowTs
+      id: idStr, number: numInt, name: "", nameDate: "", namesByDate: {},
+      phone: "", address: "", portalPassword: "", portalPasswordHash: "", customShareLink: "",
+      png1: null, png1Id: null, png2: null, png2Id: null, bill: null, billMeta: null,
+      isDeleted: true, deletedAt: nowTs, updatedAt: nowTs
     };
   };
 
@@ -1327,27 +1416,19 @@ function deleteLeaderCompletelyFromDrive(folder, data) {
       found = true;
     }
   }
-  if (resetSlotKeep && !found && lnum) {
-    leaders.push(makeResetLeaderEntry(lnum, parseInt(lnum, 10)));
-  } else if (!resetSlotKeep && !removeSlotPermanent && !found && lnum) {
-    leaders.push(makeDeletedLeaderEntry(lnum, parseInt(lnum, 10)));
-  }
+  if (resetSlotKeep && !found && lnum) leaders.push(makeResetLeaderEntry(lnum, parseInt(lnum, 10)));
+  else if (!resetSlotKeep && !removeSlotPermanent && !found && lnum) leaders.push(makeDeletedLeaderEntry(lnum, parseInt(lnum, 10)));
 
-  stateObj.apiVersion = OSCA_API_VERSION;
   stateObj.leaders = leaders;
   stateObj.deletedAssetIds = deletedAssetIds.slice(-1500);
   stateObj.deletedLeaderIds = deletedLeaderIds.slice(-1000);
   stateObj.purgedLeaderIds = purgedLeaderIds.slice(-1000);
   stateObj.savedAt = nowTs;
-
-  var updatedStr = JSON.stringify(stateObj);
-  writeTextFile(folder, "osca_state.json", updatedStr);
-  clearCacheKeyChunks("osca_state");
-  cachePutLarge("osca_state", updatedStr);
+  saveIndiaStudioDatabaseAtomic(rootFolder, stateObj);
   return Object.keys(trashedIds).length;
 }
 
-function deleteAssetsFromDriveAtomic(folder, rawIds) {
+function deleteIndiaStudioAssetsAtomic(rootFolder, rawIds) {
   var idMap = {};
   var idList = [];
   for (var i = 0; i < (rawIds || []).length; i++) {
@@ -1359,30 +1440,26 @@ function deleteAssetsFromDriveAtomic(folder, rawIds) {
   if (idList.length === 0) return 0;
 
   var trashedCount = 0;
+  var thmFolder = getIndiaStudioBucketFolder(rootFolder, "thumbs");
+  var chkFolder = getIndiaStudioBucketFolder(rootFolder, "chunks");
   for (var k = 0; k < idList.length; k++) {
     var curId = idList[k];
-    var files = folder.getFilesByName("asset_" + curId + ".txt");
-    while (files.hasNext()) {
-      files.next().setTrashed(true);
-      trashedCount++;
-    }
-    var mFiles = folder.getFilesByName("asset_" + curId + "_manifest.json");
+    var tgt = resolveIndiaStudioAssetTarget(rootFolder, curId);
+    trashedCount += trashIndiaStudioFilesByName(tgt.folder, tgt.prefix + curId + ".txt");
+    var mFiles = tgt.folder.getFilesByName(tgt.prefix + curId + ".manifest.json");
     while (mFiles.hasNext()) {
       var mf = mFiles.next();
+      if (mf.isTrashed && mf.isTrashed()) continue;
       try {
         var mObj = JSON.parse(mf.getBlob().getDataAsString() || "{}") || {};
         for (var mc = 0; mc < (mObj.chunks || 0); mc++) {
-          var chFiles = folder.getFilesByName("chunk_" + curId + "_" + mc + ".txt");
-          while (chFiles.hasNext()) chFiles.next().setTrashed(true);
+          trashIndiaStudioFilesByName(chkFolder, "Chunk_" + curId + "_" + mc + ".txt");
         }
       } catch (me) {}
       mf.setTrashed(true);
       trashedCount++;
     }
-    var tFiles = folder.getFilesByName("thumb_" + curId + ".txt");
-    while (tFiles.hasNext()) {
-      tFiles.next().setTrashed(true);
-    }
+    trashIndiaStudioFilesByName(thmFolder, "Thumb_" + curId + ".txt");
     if (curId.indexOf("drive_") === 0) {
       try {
         var driveFile = DriveApp.getFileById(curId.slice(6));
@@ -1392,11 +1469,11 @@ function deleteAssetsFromDriveAtomic(folder, rawIds) {
         }
       } catch (e) {}
     }
-    clearCacheKeyChunks("ast_" + curId);
-    clearCacheKeyChunks("thm_" + curId);
+    clearCacheKeyChunks(INDIASTUDIO_CACHE_AST_PREFIX + curId);
+    clearCacheKeyChunks(INDIASTUDIO_CACHE_THM_PREFIX + curId);
   }
 
-  var rawState = readTextFile(folder, "osca_state.json") || "{}";
+  var rawState = readIndiaStudioFileLatest(rootFolder, INDIASTUDIO_DB_FILENAME) || "{}";
   var stateObj = {};
   try { stateObj = JSON.parse(rawState) || {}; } catch (err) { stateObj = {}; }
 
@@ -1427,39 +1504,33 @@ function deleteAssetsFromDriveAtomic(folder, rawIds) {
     }
   }
   stateObj.savedAt = Date.now();
-  var outStr = JSON.stringify(stateObj);
-  writeTextFile(folder, "osca_state.json", outStr);
-  clearCacheKeyChunks("osca_state");
-  cachePutLarge("osca_state", outStr);
+  saveIndiaStudioDatabaseAtomic(rootFolder, stateObj);
   return trashedCount;
 }
 
 function doPost(e) {
-  var folder = getOscaFolder();
+  var folder = getIndiaStudioRootFolder();
   var data = JSON.parse(e.postData.contents);
   if (data.action === "resetLeader") {
     var resetPayload = {};
     for (var rk in data) resetPayload[rk] = data[rk];
     resetPayload.resetSlot = true;
     resetPayload.removeSlot = false;
-    var rCount = deleteLeaderCompletelyFromDrive(folder, resetPayload);
-    return jsonOut({
-      status: "leader_reset",
-      trashedAssets: rCount,
-      resetSlot: true
-    });
+    var rCount = deleteIndiaStudioLeaderAtomic(folder, resetPayload);
+    return jsonOut({ status: "leader_reset", siteId: IS_SITE_ID, trashedAssets: rCount, resetSlot: true });
   }
   if (data.action === "deleteLeaderCompletely") {
-    var count = deleteLeaderCompletelyFromDrive(folder, data);
+    var count = deleteIndiaStudioLeaderAtomic(folder, data);
     return jsonOut({
       status: data.resetSlot ? "leader_reset" : (data.removeSlot ? "leader_permanently_removed" : "leader_deleted"),
+      siteId: IS_SITE_ID,
       trashedAssets: count,
       removeSlot: Boolean(data.removeSlot),
       resetSlot: Boolean(data.resetSlot)
     });
   }
   if (data.action === "saveSecurityLock" && data.deviceFp) {
-    var secRaw = readTextFile(folder, "osca_sec_locks.json") || "{}";
+    var secRaw = readIndiaStudioFileLatest(folder, INDIASTUDIO_LOCKS_FILENAME) || "{}";
     var secObj = {};
     try { secObj = JSON.parse(secRaw) || {}; } catch (e) { secObj = {}; }
     var fpKey = String(data.deviceFp).slice(0, 64);
@@ -1474,39 +1545,38 @@ function doPost(e) {
     } else {
       delete secObj[fpKey];
     }
-    writeTextFile(folder, "osca_sec_locks.json", JSON.stringify(secObj));
-    return jsonOut({ status: "ok" });
+    writeIndiaStudioFileAtomic(folder, INDIASTUDIO_LOCKS_FILENAME, JSON.stringify(secObj));
+    return jsonOut({ status: "ok", siteId: IS_SITE_ID });
   }
   if (data.action === "saveBatch") {
     var assets = data.assets || [];
     for (var i = 0; i < assets.length; i++) {
       if (assets[i] && assets[i].assetId && assets[i].dataUrl) {
-        writeAssetFast(folder, assets[i].assetId, assets[i].dataUrl);
+        writeIndiaStudioAsset(folder, assets[i].assetId, assets[i].dataUrl);
       }
       if (assets[i] && assets[i].assetId && assets[i].thumbDataUrl) {
-        writeThumbFast(folder, assets[i].assetId, assets[i].thumbDataUrl);
+        writeIndiaStudioThumb(folder, assets[i].assetId, assets[i].thumbDataUrl);
       }
     }
     if (data.payload) {
-      data.payload.apiVersion = OSCA_API_VERSION;
-      var batchJson = JSON.stringify(data.payload);
-      writeTextFile(folder, "osca_state.json", batchJson);
-      clearCacheKeyChunks("osca_state");
-      cachePutLarge("osca_state", batchJson);
+      saveIndiaStudioDatabaseAtomic(folder, data.payload);
     }
-    return jsonOut({ status: "ok", apiVersion: OSCA_API_VERSION, savedAssets: assets.length });
+    return jsonOut({ status: "ok", siteId: IS_SITE_ID, apiVersion: INDIASTUDIO_API_VERSION, savedAssets: assets.length });
   }
   if (data.action === "saveAssetChunk" && data.assetId && data.chunk !== undefined && data.chunkData !== undefined) {
     var chIdx = parseInt(data.chunk, 10);
     if (chIdx >= 0) {
-      writeTextFile(folder, "chunk_" + data.assetId + "_" + chIdx + ".txt", String(data.chunkData));
-      return jsonOut({ status: "ok", assetId: data.assetId, chunk: chIdx });
+      var chkFolder = getIndiaStudioBucketFolder(folder, "chunks");
+      writeIndiaStudioFileAtomic(chkFolder, "Chunk_" + data.assetId + "_" + chIdx + ".txt", String(data.chunkData));
+      return jsonOut({ status: "ok", siteId: IS_SITE_ID, assetId: data.assetId, chunk: chIdx });
     }
-    return jsonOut({ status: "error", message: "Invalid chunk index" });
+    return jsonOut({ status: "error", siteId: IS_SITE_ID, message: "Invalid chunk index" });
   }
   if (data.action === "finalizeAssetChunks" && data.assetId && data.totalChunks) {
     var fAssetId = String(data.assetId);
     var totalCh = parseInt(data.totalChunks, 10) || 0;
+    var fTgt = resolveIndiaStudioAssetTarget(folder, fAssetId);
+    var prevChunkManifest = readAssetManifestFast(folder, fAssetId);
     var manifestObj = {
       id: fAssetId,
       chunks: totalCh,
@@ -1514,17 +1584,22 @@ function doPost(e) {
       mime: String(data.mime || "image/png"),
       updatedAt: Date.now()
     };
-    writeTextFile(folder, "asset_" + fAssetId + "_manifest.json", JSON.stringify(manifestObj));
-    var oldSingle = folder.getFilesByName("asset_" + fAssetId + ".txt");
-    while (oldSingle.hasNext()) oldSingle.next().setTrashed(true);
-    clearCacheKeyChunks("ast_" + fAssetId);
-    if (data.thumbDataUrl) writeThumbFast(folder, fAssetId, data.thumbDataUrl);
-    return jsonOut({ status: "ok", apiVersion: OSCA_API_VERSION, assetId: fAssetId, chunks: totalCh });
+    writeIndiaStudioFileAtomic(fTgt.folder, fTgt.prefix + fAssetId + ".manifest.json", JSON.stringify(manifestObj));
+    trashIndiaStudioFilesByName(fTgt.folder, fTgt.prefix + fAssetId + ".txt");
+    if (prevChunkManifest && prevChunkManifest.chunks > totalCh) {
+      var fChkFolder = getIndiaStudioBucketFolder(folder, "chunks");
+      for (var extraC = totalCh; extraC < prevChunkManifest.chunks; extraC++) {
+        trashIndiaStudioFilesByName(fChkFolder, "Chunk_" + fAssetId + "_" + extraC + ".txt");
+      }
+    }
+    clearCacheKeyChunks(INDIASTUDIO_CACHE_AST_PREFIX + fAssetId);
+    if (data.thumbDataUrl) writeIndiaStudioThumb(folder, fAssetId, data.thumbDataUrl);
+    return jsonOut({ status: "ok", siteId: IS_SITE_ID, apiVersion: INDIASTUDIO_API_VERSION, assetId: fAssetId, chunks: totalCh });
   }
   if (data.action === "saveAsset" && data.assetId && data.dataUrl) {
-    writeAssetFast(folder, data.assetId, data.dataUrl);
-    if (data.thumbDataUrl) writeThumbFast(folder, data.assetId, data.thumbDataUrl);
-    return jsonOut({ status: "ok", assetId: data.assetId });
+    writeIndiaStudioAsset(folder, data.assetId, data.dataUrl);
+    if (data.thumbDataUrl) writeIndiaStudioThumb(folder, data.assetId, data.thumbDataUrl);
+    return jsonOut({ status: "ok", siteId: IS_SITE_ID, assetId: data.assetId });
   }
   if (data.action === "createShareLink" && data.shareId && Array.isArray(data.items)) {
     var sId = String(data.shareId || "").trim();
@@ -1533,7 +1608,7 @@ function doPost(e) {
     }
     var shareOvId = data.pngOverlayId ? String(data.pngOverlayId) : "";
     if (shareOvId && data.pngOverlayDataUrl) {
-      writeAssetFast(folder, shareOvId, data.pngOverlayDataUrl);
+      writeIndiaStudioAsset(folder, shareOvId, data.pngOverlayDataUrl);
     }
     var safeItems = [];
     var hasPostersFlag = false;
@@ -1542,16 +1617,16 @@ function doPost(e) {
       if (!it || !it.id) continue;
       var iKind = String(it.kind || "poster");
       if (iKind === "reel") continue;
-      if (it.assetDataUrl) writeAssetFast(folder, it.id, it.assetDataUrl);
-      if (it.thumbDataUrl) writeThumbFast(folder, it.id, it.thumbDataUrl);
+      if (it.assetDataUrl) writeIndiaStudioAsset(folder, it.id, it.assetDataUrl);
+      if (it.thumbDataUrl) writeIndiaStudioThumb(folder, it.id, it.thumbDataUrl);
       var itemOvId = it.pngOverlayId ? String(it.pngOverlayId) : "";
       if (itemOvId && it.pngOverlayDataUrl) {
-        writeAssetFast(folder, itemOvId, it.pngOverlayDataUrl);
+        writeIndiaStudioAsset(folder, itemOvId, it.pngOverlayDataUrl);
       }
       hasPostersFlag = true;
       safeItems.push({
         id: String(it.id),
-        name: String(it.name || ("Photo_" + (si + 1) + ".png")),
+        name: String(it.name || ("IndiaStudio_Photo_" + (si + 1) + ".png")),
         uploadedAt: Number(it.uploadedAt) || Date.now(),
         dateKey: String(it.dateKey || data.dateKey || ""),
         kind: "poster",
@@ -1569,45 +1644,42 @@ function doPost(e) {
       items: safeItems
     };
     writeShareRecordFast(folder, shareDoc);
-    return jsonOut({ status: "ok", apiVersion: OSCA_API_VERSION, shareId: sId, totalCount: safeItems.length, hasPosters: hasPostersFlag });
+    return jsonOut({ status: "ok", siteId: IS_SITE_ID, apiVersion: INDIASTUDIO_API_VERSION, shareId: sId, totalCount: safeItems.length, hasPosters: hasPostersFlag });
   }
   if (data.action === "deleteAssetsBatch" && Array.isArray(data.assetIds)) {
-    var batchCount = deleteAssetsFromDriveAtomic(folder, data.assetIds);
-    return jsonOut({ status: "deleted_batch", trashedAssets: batchCount });
+    var batchCount = deleteIndiaStudioAssetsAtomic(folder, data.assetIds);
+    return jsonOut({ status: "deleted_batch", siteId: IS_SITE_ID, trashedAssets: batchCount });
   }
   if (data.action === "deleteAsset" && data.assetId) {
-    deleteAssetsFromDriveAtomic(folder, [data.assetId]);
-    return jsonOut({ status: "deleted" });
+    deleteIndiaStudioAssetsAtomic(folder, [data.assetId]);
+    return jsonOut({ status: "deleted", siteId: IS_SITE_ID });
   }
   if (data.action === "saveState") {
-    data.payload.apiVersion = OSCA_API_VERSION;
-    var jsonStr = JSON.stringify(data.payload);
-    writeTextFile(folder, "osca_state.json", jsonStr);
-    clearCacheKeyChunks("osca_state");
-    cachePutLarge("osca_state", jsonStr);
-    return jsonOut({ status: "ok", apiVersion: OSCA_API_VERSION, savedAt: Date.now() });
+    saveIndiaStudioDatabaseAtomic(folder, data.payload);
+    return jsonOut({ status: "ok", siteId: IS_SITE_ID, apiVersion: INDIASTUDIO_API_VERSION, savedAt: Date.now() });
   }
-  return jsonOut({ status: "ignored" });
+  return jsonOut({ status: "ignored", siteId: IS_SITE_ID });
 }
 
 function doGet(e) {
   var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : "getState";
   if (action === "ping") {
-    return jsonOut({ ok: true, apiVersion: OSCA_API_VERSION });
+    return jsonOut({ ok: true, siteId: IS_SITE_ID, folderName: INDIASTUDIO_VAULT_ROOT_NAME, apiVersion: INDIASTUDIO_API_VERSION });
   }
-  var folder = getOscaFolder();
+  var folder = getIndiaStudioRootFolder();
   if (action === "getSecurityLock" && e.parameter.fp) {
-    var sRaw = readTextFile(folder, "osca_sec_locks.json") || "{}";
+    var sRaw = readIndiaStudioFileLatest(folder, INDIASTUDIO_LOCKS_FILENAME) || "{}";
     var sObj = {};
     try { sObj = JSON.parse(sRaw) || {}; } catch (err) { sObj = {}; }
     var fpRec = sObj[String(e.parameter.fp).slice(0, 64)] || null;
-    return jsonOut({ ok: true, record: fpRec });
+    return jsonOut({ ok: true, siteId: IS_SITE_ID, record: fpRec });
   }
   if (action === "getAsset" && e.parameter.id) {
     var gId = String(e.parameter.id);
     var gManifest = readAssetManifestFast(folder, gId);
     if (gManifest && gManifest.chunks > 0 && gManifest.totalLength > 8500000) {
       return jsonOut({
+        siteId: IS_SITE_ID,
         id: gId,
         chunked: true,
         totalChunks: gManifest.chunks,
@@ -1615,12 +1687,12 @@ function doGet(e) {
         mime: gManifest.mime || "image/png"
       });
     }
-    return jsonOut({ id: gId, dataUrl: readAssetFast(folder, gId) });
+    return jsonOut({ siteId: IS_SITE_ID, id: gId, dataUrl: readIndiaStudioAsset(folder, gId) });
   }
   if (action === "getAssetChunk" && e.parameter.id && e.parameter.chunk !== undefined) {
     var gcId = String(e.parameter.id);
     var gcIdx = parseInt(e.parameter.chunk, 10);
-    return jsonOut({ id: gcId, chunk: gcIdx, chunkData: readAssetChunkFast(folder, gcId, gcIdx) || "" });
+    return jsonOut({ siteId: IS_SITE_ID, id: gcId, chunk: gcIdx, chunkData: readAssetChunkFast(folder, gcId, gcIdx) || "" });
   }
   if (action === "getDriveFile" && e.parameter.fileId) {
     var dfId = String(e.parameter.fileId || "").trim();
@@ -1683,14 +1755,22 @@ function doGet(e) {
     }
   }
   if (action === "getAssetThumb" && e.parameter.id) {
-    var thUrl = readAssetThumbFast(folder, e.parameter.id);
-    return jsonOut({ id: e.parameter.id, dataUrl: thUrl, isThumb: true });
+    var thId = String(e.parameter.id);
+    var thUrl = readIndiaStudioThumb(folder, thId);
+    var thManifest = !thUrl ? readAssetManifestFast(folder, thId) : null;
+    return jsonOut({
+      siteId: IS_SITE_ID,
+      id: thId,
+      dataUrl: thUrl,
+      isThumb: Boolean(thUrl),
+      chunkedAvailable: Boolean(!thUrl && thManifest && thManifest.chunks > 0)
+    });
   }
   if (action === "getShareBundle" && e.parameter.shareId) {
     var reqShareId = String(e.parameter.shareId || "").trim();
     var shareDoc = readShareRecordFast(folder, reqShareId);
     if (!shareDoc || !Array.isArray(shareDoc.items)) {
-      return jsonOut({ ok: false, validShare: false, error: "Share link not found or expired", apiVersion: OSCA_API_VERSION });
+      return jsonOut({ ok: false, siteId: IS_SITE_ID, validShare: false, error: "Share link not found or expired", apiVersion: INDIASTUDIO_API_VERSION });
     }
     var sOffset = Math.max(0, parseInt(e.parameter.offset || "0", 10) || 0);
     var sLimit = Math.min(30, Math.max(1, parseInt(e.parameter.limit || "12", 10) || 12));
@@ -1708,7 +1788,7 @@ function doGet(e) {
       var sItem = posterItems[sb];
       var sThumb = sItem.directUrl
         ? (sItem.directUrl.indexOf("drive.google.com/thumbnail?") !== -1 ? sItem.directUrl.replace(/sz=w\d+/i, "sz=w400") : sItem.directUrl)
-        : readAssetThumbFast(folder, sItem.id);
+        : readIndiaStudioThumb(folder, sItem.id);
       batchItems.push({
         id: sItem.id,
         name: sItem.name,
@@ -1722,8 +1802,9 @@ function doGet(e) {
     }
     return jsonOut({
       ok: true,
+      siteId: IS_SITE_ID,
       validShare: true,
-      apiVersion: OSCA_API_VERSION,
+      apiVersion: INDIASTUDIO_API_VERSION,
       shareId: reqShareId,
       title: shareDoc.title || "",
       dateKey: shareDoc.dateKey || "",
@@ -1763,7 +1844,7 @@ function doGet(e) {
     var resolvedData = "";
     var returnedThumb = false;
     if (allowedItem && saThumbReq) {
-      resolvedData = readAssetThumbFast(folder, saAssetId);
+      resolvedData = readIndiaStudioThumb(folder, saAssetId);
       if (resolvedData) returnedThumb = true;
     }
     if (!resolvedData) {
@@ -1781,7 +1862,7 @@ function doGet(e) {
             mime: saManifest.mime || "image/png"
           });
         }
-        resolvedData = readAssetFast(folder, saAssetId);
+        resolvedData = readIndiaStudioAsset(folder, saAssetId);
       }
     }
     return jsonOut({
@@ -1814,7 +1895,7 @@ function doGet(e) {
     var reqDateKey = String(e.parameter.date || "").trim();
     var dOffset = Math.max(0, parseInt(e.parameter.offset || "0", 10) || 0);
     var dLimit = Math.min(40, Math.max(1, parseInt(e.parameter.limit || "12", 10) || 12));
-    var rawDateState = readStateJsonFast(folder);
+    var rawDateState = readDatabaseJsonFast(folder);
     var parsedDateState = {};
     try { parsedDateState = JSON.parse(rawDateState || "{}") || {}; } catch (err) { parsedDateState = {}; }
     var dDelArr = Array.isArray(parsedDateState.deletedAssetIds) ? parsedDateState.deletedAssetIds : [];
@@ -1834,7 +1915,7 @@ function doGet(e) {
     var withThumbs = e.parameter.includeThumbs !== "0";
     for (var pi = dOffset; pi < pEnd; pi++) {
       var pObj = dateActivePosters[pi];
-      var pThumb = withThumbs ? (readAssetThumbFast(folder, pObj.id) || (pObj.isAssetRef || !pObj.dataUrl ? "" : pObj.dataUrl)) : "";
+      var pThumb = withThumbs ? (readIndiaStudioThumb(folder, pObj.id) || (pObj.isAssetRef || !pObj.dataUrl ? "" : pObj.dataUrl)) : "";
       pagePosters.push({
         id: pObj.id,
         name: pObj.name,
@@ -1847,7 +1928,8 @@ function doGet(e) {
     }
     return jsonOut({
       ok: true,
-      apiVersion: OSCA_API_VERSION,
+      siteId: IS_SITE_ID,
+      apiVersion: INDIASTUDIO_API_VERSION,
       dateKey: reqDateKey,
       totalCount: dateActivePosters.length,
       totalPosters: dateActivePosters.length,
@@ -1860,28 +1942,29 @@ function doGet(e) {
     });
   }
   if (action === "scanDriveFolders") {
-    return jsonOut(scanAndRecoverStateFromDrive(folder));
+    return jsonOut(scanAndRecoverIndiaStudioDrive(folder));
   }
-  if (action === "getLeaderMeta" &amp;&amp; (e.parameter.token || e.parameter.id)) {
-    var rawMeta = readStateJsonFast(folder);
+  if (action === "getLeaderMeta" && (e.parameter.token || e.parameter.id)) {
+    var rawMeta = readDatabaseJsonFast(folder);
     var metaState = {};
     try { metaState = JSON.parse(rawMeta || "{}") || {}; } catch (err) { metaState = {}; }
     var rawMetaTok = String(e.parameter.token || e.parameter.id || "").trim();
     var decMetaTok = decryptEncryptedLeaderTokenGAS(rawMetaTok);
-    if (!decMetaTok) return jsonOut({ ok: false, leaderInvalidToken: true });
+    if (!decMetaTok) return jsonOut({ ok: false, siteId: IS_SITE_ID, leaderInvalidToken: true });
     var metaReqId = String(decMetaTok.id);
     var mLeaders = metaState.leaders || [];
     var mLeader = null;
-    for (var mi = 0; mi &lt; mLeaders.length; mi++) {
+    for (var mi = 0; mi < mLeaders.length; mi++) {
       var mNum = String(mLeaders[mi].number || mLeaders[mi].id || "").replace(/^leader_/i, "");
       if (String(mLeaders[mi].id) === metaReqId || mNum === metaReqId) { mLeader = mLeaders[mi]; break; }
     }
     if (!mLeader || mLeader.isDeleted || !leaderSecretMatchesDecodedGAS(mLeader.shareSecret, decMetaTok)) {
-      return jsonOut({ ok: false, leaderInvalidToken: true });
+      return jsonOut({ ok: false, siteId: IS_SITE_ID, leaderInvalidToken: true });
     }
     return jsonOut({
       ok: true,
-      apiVersion: OSCA_API_VERSION,
+      siteId: IS_SITE_ID,
+      apiVersion: INDIASTUDIO_API_VERSION,
       id: mLeader.id,
       number: mLeader.number,
       name: String(mLeader.name || "").trim(),
@@ -1889,19 +1972,21 @@ function doGet(e) {
       updatedAt: mLeader.updatedAt || 0
     });
   }
-  if (action === "getLeaderFast" &amp;&amp; (e.parameter.token || e.parameter.id)) {
-    var rawFast = readStateJsonFast(folder);
+  if (action === "getLeaderFast" && (e.parameter.token || e.parameter.id)) {
+    var rawFast = readDatabaseJsonFast(folder);
     var stateObj = {};
     try { stateObj = JSON.parse(rawFast || "{}") || {}; } catch (err) { stateObj = {}; }
-    if (!stateObj.postersByDate && (!stateObj.leaders || stateObj.leaders.length === 0)) {
-      stateObj = scanAndRecoverStateFromDrive(folder);
+    if (!stateObj.initialized && !stateObj.postersByDate && (!stateObj.leaders || stateObj.leaders.length === 0)) {
+      stateObj = { siteId: IS_SITE_ID, initialized: true, apiVersion: INDIASTUDIO_API_VERSION, postersByDate: {}, leaders: [], deletedAssetIds: [], deletedLeaderIds: [], purgedLeaderIds: [], savedAt: Date.now() };
+      saveIndiaStudioDatabaseAtomic(folder, stateObj);
     }
     var rawTokenParam = String(e.parameter.token || e.parameter.id || "").trim();
     var decodedTok = decryptEncryptedLeaderTokenGAS(rawTokenParam);
     if (!decodedTok) {
       return jsonOut({
         fastBundle: true,
-        apiVersion: OSCA_API_VERSION,
+        siteId: IS_SITE_ID,
+        apiVersion: INDIASTUDIO_API_VERSION,
         leaderInvalidToken: true,
         leaderDeleted: false,
         leader: null,
@@ -1930,7 +2015,8 @@ function doGet(e) {
     if ((leader && leader.isDeleted) || deletedLeaderIds.indexOf(reqId) !== -1 || purgedLeaderIds.indexOf(reqId) !== -1) {
       return jsonOut({
         fastBundle: true,
-        apiVersion: OSCA_API_VERSION,
+        siteId: IS_SITE_ID,
+        apiVersion: INDIASTUDIO_API_VERSION,
         leaderDeleted: true,
         leaderId: reqId,
         leader: null,
@@ -1945,7 +2031,8 @@ function doGet(e) {
     if (!leader || !leaderSecretMatchesDecodedGAS(leader.shareSecret, decodedTok)) {
       return jsonOut({
         fastBundle: true,
-        apiVersion: OSCA_API_VERSION,
+        siteId: IS_SITE_ID,
+        apiVersion: INDIASTUDIO_API_VERSION,
         leaderInvalidToken: true,
         leaderDeleted: false,
         leader: null,
@@ -2012,7 +2099,8 @@ function doGet(e) {
         return jsonOut({
           fastBundle: true,
           lockedByServer: true,
-          apiVersion: OSCA_API_VERSION,
+          siteId: IS_SITE_ID,
+          apiVersion: INDIASTUDIO_API_VERSION,
           leaderDeleted: false,
           leader: {
             id: leader.id,
@@ -2036,7 +2124,7 @@ function doGet(e) {
       }
       var outBill = null;
       if (leader.bill && leader.bill.id) {
-        var resolvedBillUrl = leader.bill.isAssetRef ? readAssetFast(folder, leader.bill.id) : leader.bill.dataUrl;
+        var resolvedBillUrl = leader.bill.isAssetRef ? readIndiaStudioAsset(folder, leader.bill.id) : leader.bill.dataUrl;
         if (resolvedBillUrl) {
           outBill = { id: leader.bill.id, name: leader.bill.name, type: leader.bill.type, dataUrl: resolvedBillUrl };
         }
@@ -2048,7 +2136,7 @@ function doGet(e) {
           var bVal = b[slotProp] || null;
           if (bId && deletedIds.indexOf(bId) !== -1) return { val: null, id: null, date: "" };
           if (bVal || bId) {
-            var bRes = (bVal === "__ASSET_REF__" || (!bVal && bId)) ? (readAssetFast(folder, bId) || "__ASSET_REF__") : bVal;
+            var bRes = (bVal === "__ASSET_REF__" || (!bVal && bId)) ? (readIndiaStudioAsset(folder, bId) || "__ASSET_REF__") : bVal;
             return { val: bRes, id: bId, date: dateKey };
           }
           return { val: null, id: null, date: "" };
@@ -2061,7 +2149,7 @@ function doGet(e) {
           return { val: null, id: null, date: "" };
         }
         if (!topVal && !topId) return { val: null, id: null, date: "" };
-        var topRes = (topVal === "__ASSET_REF__" || (!topVal && topId)) ? (readAssetFast(folder, topId) || "__ASSET_REF__") : topVal;
+        var topRes = (topVal === "__ASSET_REF__" || (!topVal && topId)) ? (readIndiaStudioAsset(folder, topId) || "__ASSET_REF__") : topVal;
         return { val: topRes, id: topId, date: topDate || dateKey || "" };
       };
       var fPng1 = resolvePngForDateGAS("png1");
@@ -2112,20 +2200,21 @@ function doGet(e) {
     var outPosters = [];
     for (var p = pOffset; p < pEnd; p++) {
       var item = dayList.filter(function(x){ return x && x.id === activeDay[p].id; })[0] || activeDay[p];
-      var thm = readAssetThumbFast(folder, item.id);
-      var url = (!firstOnly && thm) ? "" : ((item.isAssetRef || !item.dataUrl) ? readAssetFast(folder, item.id) : item.dataUrl);
+      var thm = readIndiaStudioThumb(folder, item.id);
+      var url = (!firstOnly && thm) ? "" : ((item.isAssetRef || !item.dataUrl) ? readIndiaStudioAsset(folder, item.id) : item.dataUrl);
       outPosters.push({ id: item.id, name: item.name, dateKey: dateKey, uploadedAt: item.uploadedAt, thumbDataUrl: thm || "", dataUrl: url || "" });
     }
     if (firstOnly && activeDay.length > 1) {
       var frontThumbEnd = Math.min(activeDay.length, 10);
       for (var tp = 1; tp < frontThumbEnd; tp++) {
         var extraRef = activeDay[tp];
-        extraRef.thumbDataUrl = readAssetThumbFast(folder, extraRef.id) || "";
+        extraRef.thumbDataUrl = readIndiaStudioThumb(folder, extraRef.id) || "";
       }
     }
     return jsonOut({
       fastBundle: true,
-      apiVersion: OSCA_API_VERSION,
+      siteId: IS_SITE_ID,
+      apiVersion: INDIASTUDIO_API_VERSION,
       leaderDeleted: false,
       leader: outLeader,
       todayPosters: outPosters,
@@ -2138,18 +2227,19 @@ function doGet(e) {
       deletedLeaderIds: deletedLeaderIds
     });
   }
-  var content = readStateJsonFast(folder);
+  var content = readDatabaseJsonFast(folder);
   try {
     var parsed = JSON.parse(content);
-    if (!parsed.postersByDate && (!parsed.leaders || parsed.leaders.length === 0)) {
-      parsed = scanAndRecoverStateFromDrive(folder);
+    if (!parsed.initialized && !parsed.postersByDate && (!parsed.leaders || parsed.leaders.length === 0)) {
+      parsed = { siteId: IS_SITE_ID, initialized: true, apiVersion: INDIASTUDIO_API_VERSION, postersByDate: {}, leaders: [], deletedAssetIds: [], deletedLeaderIds: [], purgedLeaderIds: [], savedAt: Date.now() };
+      saveIndiaStudioDatabaseAtomic(folder, parsed);
     }
     if (e && e.parameter && e.parameter.metaOnly === "1") {
       if (parsed.postersByDate) {
         Object.keys(parsed.postersByDate).forEach(function(dk) {
           parsed.postersByDate[dk] = (parsed.postersByDate[dk] || []).map(function(p) {
             if (!p) return p;
-            return { id: p.id, name: p.name, dateKey: p.dateKey || dk, uploadedAt: p.uploadedAt, isAssetRef: true, thumbId: "thm_" + p.id };
+            return { id: p.id, name: p.name, dateKey: p.dateKey || dk, uploadedAt: p.uploadedAt, isAssetRef: true, thumbId: "Thumb_" + p.id };
           });
         });
       }
@@ -2195,13 +2285,13 @@ function doGet(e) {
       parsed.availableDates = getAvailableDateCountsGAS(parsed);
       parsed.metaOnly = true;
     }
-    parsed.apiVersion = OSCA_API_VERSION;
+    parsed.siteId = IS_SITE_ID;
+    parsed.apiVersion = INDIASTUDIO_API_VERSION;
     return jsonOut(parsed);
   } catch (err) {
-    return jsonOut({ apiVersion: OSCA_API_VERSION, postersByDate: {}, leaders: [], deletedAssetIds: [], deletedLeaderIds: [], purgedLeaderIds: [] });
+    return jsonOut({ siteId: IS_SITE_ID, initialized: true, apiVersion: INDIASTUDIO_API_VERSION, postersByDate: {}, leaders: [], deletedAssetIds: [], deletedLeaderIds: [], purgedLeaderIds: [] });
   }
-}</textarea
-            >
+}</textarea>
           </div>
         </div>
       </div>
@@ -8338,6 +8428,6 @@ function doGet(e) {
     <!-- =====================================================================
        APPLICATION JAVASCRIPT (Consolidated <500KB single bundle)
   ====================================================================== -->
-    <script src="app.js?v=3.32" charset="UTF-8"></script>
+    <script src="app.js?v=3.34" charset="UTF-8"></script>
   </body>
 </html>
