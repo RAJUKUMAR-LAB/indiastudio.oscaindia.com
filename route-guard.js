@@ -65,7 +65,7 @@
     if (!allowedKeys[key]) tampered = true;
     else if (key === "view" && val !== "leaders") tampered = true;
     else if (key === "gdrive" && !/^(?:https:\/\/script\.google\.com\/(?:a\/[^\/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec|http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/[^\s]*)$/i.test(val)) tampered = true;
-    else if (key === "g" && !/^[A-Za-z0-9_-]{20,128}$/.test(val)) tampered = true;
+    else if (key === "g" && !/^[A-Za-z0-9_-]{20,512}$/.test(val)) tampered = true;
     else if (key === "a" && !/^A1[A-Za-z0-9_-]{24,64}$/.test(val)) tampered = true;
   });
   var activeLockUntil = 0;

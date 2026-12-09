@@ -73,6 +73,6 @@ Then open `http://127.0.0.1:8123/` in your browser.
 
 ## Deploying to Production & Verification
 
-1. Upload all files from the project root directory to your static web host (e.g., `https://studio.oscaindia.com/`). Ensure HTTPS is enabled so mobile and desktop browsers support PWA installation.
-2. Keep `googlef5157d5a05adca06.html` at the site root (`https://studio.oscaindia.com/googlef5157d5a05adca06.html`) to retain Google Search Console verification.
+1. Upload all files from the project root directory to your static web host (e.g., `https://indiastudio.oscaindia.com/`). Ensure HTTPS is enabled so mobile and desktop browsers support PWA installation.
+2. Keep `googlef5157d5a05adca06.html` at the site root (`https://indiastudio.oscaindia.com/googlef5157d5a05adca06.html`) to retain Google Search Console verification if verifying with that file.
 3. Set `ADMIN_ACCESS_PASSWORD_CUSTOM` and `DEFAULT_GDRIVE_URL` inside `app.js` prior to public deployment if customizing the Admin password or pre-linking a Drive Web App endpoint.

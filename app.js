@@ -457,7 +457,7 @@ else { for (const [k, v] of params.entries()) {
 if (!allowedKeys.has(k)) { reason = `Unauthorized parameter "${k}" detected in Admin URL.`; break; }
 if (k === "view" && v !== "leaders") { reason = `Invalid view parameter "${v}" in Admin link.`; break; }
 if (k === "gdrive" && !/^(?:https:\/\/script\.google\.com\/(?:a\/[^\/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec|http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/[^\s]*)$/i.test(v)) { reason = "Modified or untrusted Sync URL in Admin link."; break; }
-if (k === "g" && !/^[A-Za-z0-9_-]{20,128}$/.test(v)) { reason = "Modified or untrusted short Sync ID in Admin link."; break; }
+if (k === "g" && (!/^[A-Za-z0-9_-]{20,512}$/.test(v) || (v.startsWith("GE2") && typeof __oscaDriveVault !== "undefined" && !__oscaDriveVault.isValidToken(v)))) { reason = "Modified or untrusted Sync token in Admin link."; break; }
 if (k === "a" && !verifyAdminLinkToken(v)) { reason = "Secured Admin Link signature (?a=) is tampered or invalid."; break; }
 }
 }
@@ -590,8 +590,8 @@ await c.delete(ADMIN_SEC_CACHE_PATH);
 }
 });
 if (broadcastIt && adminSecChannel) { try { adminSecChannel.postMessage({ type: "ADMIN_LOCK_CLEARED", tabId: ADMIN_TAB_ID }); } catch (_) {} }
-if (appState && appState.gdriveUrl) {
-fetch(appState.gdriveUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "saveSecurityLock", deviceFp: getAdminDeviceFingerprintHash(), fails: 0, strikes: 0, lockUntil: 0 }) }).catch(() => {});
+if (__oscaDriveVault.isConnected()) {
+__oscaDriveVault.postFetch({ method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "saveSecurityLock", deviceFp: getAdminDeviceFingerprintHash(), fails: 0, strikes: 0, lockUntil: 0 }) }).catch(() => {});
 }
 return;
 }
@@ -625,8 +625,8 @@ await c.put(ADMIN_SEC_CACHE_PATH, new Response(JSON.stringify(cleanRec), { heade
 if (broadcastIt && adminSecChannel) {
 try { adminSecChannel.postMessage({ type: "ADMIN_LOCK_SYNC", tabId: ADMIN_TAB_ID, record: cleanRec }); } catch (_) {}
 }
-if (appState && appState.gdriveUrl && (cleanRec.lockUntil > Date.now() || cleanRec.strikes > 0)) {
-fetch(appState.gdriveUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "saveSecurityLock", ...cleanRec }) }).catch(() => {});
+if (__oscaDriveVault.isConnected() && (cleanRec.lockUntil > Date.now() || cleanRec.strikes > 0)) {
+__oscaDriveVault.postFetch({ method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "saveSecurityLock", ...cleanRec }) }).catch(() => {});
 }
 }
 async function hydrateAdminSecurityGuardDeep() {
@@ -652,10 +652,10 @@ const resp = await c.match(ADMIN_SEC_CACHE_PATH);
 if (resp && resp.ok) { const j = await resp.json(); if (j) found.push(j); }
 }
 } catch (_) {}
-if (appState && appState.gdriveUrl && !activeClientLeaderId && !activeShareState) {
+if (__oscaDriveVault.isConnected() && !activeClientLeaderId && !activeShareState) {
 try {
 const fp = getAdminDeviceFingerprintHash();
-const remote = await fetchJsonWithTimeout(`${appState.gdriveUrl}?action=getSecurityLock&fp=${encodeURIComponent(fp)}&t=${Date.now()}`, { cache: "no-store" }, 4000);
+const remote = await __oscaDriveVault.fetchJson(`?action=getSecurityLock&fp=${encodeURIComponent(fp)}&t=${Date.now()}`, { cache: "no-store" }, 4000);
 if (remote && remote.record && Number(remote.record.lockUntil) > Date.now()) {
 found.push({ ...remote.record, deviceFp: fp });
 }
@@ -1054,7 +1054,7 @@ if (viewModeParam === "leaders") { activateAllLeadersDirectoryTab();
 }
 startBackgroundCloudPolling();
 showToast("Admin Panel unlocked!", "success");
-if (appState.gdriveUrl) { await loadFromGoogleDrive(false);
+if (__oscaDriveVault.isConnected()) { await loadFromGoogleDrive(false);
 }
 } else { const failRes = recordFailedPasswordAttempt("admin");
 const failCfg = getAdminSecurityConfig();
@@ -1237,7 +1237,7 @@ appState.adminSecurityConfig = normalized;
 applyAdminSecurityConfigRuntime(normalized);
 syncAdminSecurityLockUi();
 saveStateToDB();
-if (appState.gdriveUrl) syncNowToCloud(true);
+if (__oscaDriveVault.isConnected()) syncNowToCloud(true);
 return normalized;
 }
 function openAdminSecurityModal() {
@@ -1412,7 +1412,7 @@ const CHUNK_RENDER_SIZE = 30;
 const UPLOAD_CONCURRENCY = 5;
 const DOWNLOAD_CONCURRENCY = 6;
 const DRIVE_FETCH_TIMEOUT_MS = 12000;
-const PUBLIC_PORTAL_ORIGIN = "https://studio.oscaindia.com";
+const PUBLIC_PORTAL_ORIGIN = "https://indiastudio.oscaindia.com";
 const OSCA_OFFICIAL_WEBSITE = "https://oscaindia.com/";
 const OSCA_OFFICIAL_LOGO_URL =
 "data:image/png;base64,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";
@@ -1420,13 +1420,319 @@ const OSCA_OFFICIAL_SIGNATURE_LIGHT_URL =
 "https://lh3.googleusercontent.com/d/1hmNzn7C8DwCDjv2vwdjAwHPaubtIHFuj";
 const OSCA_OFFICIAL_SIGNATURE_DARK_URL =
 "https://lh3.googleusercontent.com/d/1SY3_N1qIZfB44wEv1Q3i1a9k0ZHx9TgL";
-// PASTE YOUR GOOGLE APPS SCRIPT /exec URL INSIDE THE QUOTES BELOW ONCE
-// Example: "https://script.google.com/macros/s/AKfycbxxxxxxxxxxxx/exec"
-// Once pasted here, Phone, Laptop, PC & all Leader Links sync automatically with zero setup!
-const isLocalDevHost = typeof window !== "undefined" && /^(127\.0\.0\.1|localhost)$/i.test(window.location.hostname || "");
-const DEFAULT_GDRIVE_URL = isLocalDevHost
-  ? ""
-  : "https://script.google.com/macros/s/AKfycbyihDM74t2DktZ-rxjmFCYVjrjhaq60QIGd0YGaWA64V-GggZobpngE1CHMXEYuQSpUlw/exec";
+// Sealed Encrypted Endpoint Vault (zero plaintext URL stored in source, storage, DOM, or global state)
+const __oscaDriveVault = (() => {
+const CFG_LS_KEY = "osca_gdrive_cfg_v2";
+const LEGACY_LS_KEY = "osca_gdrive_url";
+const BUILTIN_SHA256 = "d7f470a3e32b6a30b06b2ecf8cab09ef7c4f39d22f554ec166a0c33c4c1ad9a8";
+const BUILTIN_REV = "d7f470a3e32b6a30";
+const LEGACY_SHA256 = "501cd32b4d08302418098a6920479d1a16ca71997cc1bb1d22da526dc4b411ea";
+const _S1 = [79, 83, 67, 65, 95, 71, 68, 86, 50, 95, 83, 69, 65, 76];
+const _S2 = [86, 97, 117, 108, 116, 35, 50, 48, 50, 54, 33, 88, 57];
+const _SEALED_PKT = [94, 150, 41, 59, 143, 232, 98, 254, 159, 117, 68, 185, 221, 113, 13, 181, 22, 36, 144, 20, 11, 10, 207, 147, 148, 47, 247, 56, 100, 13, 219, 206, 242, 136, 133, 132, 160, 19, 160, 149, 194, 115, 62, 152, 246, 225, 157, 17, 162, 183, 136, 115, 116, 114, 43, 76, 6, 38, 230, 44, 10, 36, 201, 144, 146, 130, 247, 240, 11, 87, 88, 116, 121, 240, 84, 238, 238, 13, 200, 190, 172, 132, 31, 223, 219, 146, 216, 25, 92, 237, 234, 214, 168, 44, 143, 90, 218, 188, 225, 164, 2, 203, 131, 39, 251, 138, 48, 173, 242, 153, 95, 159, 166, 81, 227, 155, 195, 155, 88, 133, 95, 31, 230, 118, 226, 218, 125, 18, 93, 200];
+
+function deriveMasterKey() {
+let k = sha256Hex(`${LEADER_LINK_CIPHER_KEY}|${ADMIN_LINK_CIPHER_KEY}|${_S1.join(",")}|${_S2.join(",")}`);
+for (let r = 0; r < 16; r++) {
+k = sha256Hex(`${k}|osca_gd_kdf|${r}|${_S1[r % _S1.length] ^ _S2[r % _S2.length]}`);
+}
+return k;
+}
+
+function isValidEndpointUrl(rawUrl) {
+const s = String(rawUrl || "").trim();
+if (!s) return false;
+if (/^(javascript|vbscript|file|data):/i.test(s)) return false;
+return /^(?:https:\/\/script\.google\.com\/(?:a\/[^\/]+\/)?macros\/s\/[A-Za-z0-9_-]{12,}\/exec(?:\?[^\s]*)?|http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/[^\s]*)$/i.test(s);
+}
+
+function normalizeEndpointUrl(rawUrl) {
+const s = String(rawUrl || "").trim();
+return isValidEndpointUrl(s) ? s : "";
+}
+
+function decryptPacketBytes(pkt, kHex) {
+if (!pkt || pkt.length < 28) return "";
+const nonce = pkt.slice(0, 8);
+const macGot = pkt.slice(8, 18);
+const cipher = pkt.slice(18);
+const nonceB64 = bytesToBase64Url(nonce);
+const cipherB64 = bytesToBase64Url(cipher);
+const k = kHex || deriveMasterKey();
+const expMac = sha256RawBytes(`${k}|ge2|mac|${nonceB64}|${cipherB64}`).slice(0, 10);
+let diff = 0;
+for (let i = 0; i < 10; i++) diff |= macGot[i] ^ expMac[i];
+if (diff !== 0) return "";
+const outBytes = new Uint8Array(cipher.length);
+let bi = -1;
+let blk = null;
+for (let i = 0; i < cipher.length; i++) {
+const nb = Math.floor(i / 32);
+if (nb !== bi) {
+bi = nb;
+blk = sha256RawBytes(`${k}|ge2|enc|${nonceB64}|${nb}`);
+}
+outBytes[i] = (cipher[i] ^ blk[i % 32]) & 0xff;
+}
+try {
+const decoded = new TextDecoder().decode(outBytes);
+return normalizeEndpointUrl(decoded);
+} catch (_) {
+return "";
+}
+}
+
+function encryptEndpointToken(rawUrl) {
+const clean = normalizeEndpointUrl(rawUrl);
+if (!clean) return "";
+const k = deriveMasterKey();
+const nonce = new Uint8Array(8);
+if (typeof crypto !== "undefined" && crypto.getRandomValues) crypto.getRandomValues(nonce);
+else for (let i = 0; i < 8; i++) nonce[i] = Math.floor(Math.random() * 256);
+const nonceB64 = bytesToBase64Url(nonce);
+const plain = new TextEncoder().encode(clean);
+const cipher = new Uint8Array(plain.length);
+let bi = -1;
+let blk = null;
+for (let i = 0; i < plain.length; i++) {
+const nb = Math.floor(i / 32);
+if (nb !== bi) {
+bi = nb;
+blk = sha256RawBytes(`${k}|ge2|enc|${nonceB64}|${nb}`);
+}
+cipher[i] = (plain[i] ^ blk[i % 32]) & 0xff;
+}
+const cipherB64 = bytesToBase64Url(cipher);
+const mac = sha256RawBytes(`${k}|ge2|mac|${nonceB64}|${cipherB64}`).slice(0, 10);
+const pkt = new Uint8Array(8 + 10 + cipher.length);
+pkt.set(nonce, 0);
+pkt.set(mac, 8);
+pkt.set(cipher, 18);
+return `GE2${bytesToBase64Url(pkt)}`;
+}
+
+function decryptEndpointToken(rawTok) {
+const tok = String(rawTok || "").trim();
+if (!/^GE2[A-Za-z0-9_-]{24,600}$/.test(tok)) return "";
+const body = tok.slice(3);
+const pkt = base64UrlToBytes(body);
+if (!pkt || pkt.length < 28 || bytesToBase64Url(pkt) !== body) return "";
+return decryptPacketBytes(pkt);
+}
+
+function resolveBuiltInEndpoint() {
+try {
+const k = deriveMasterKey();
+const pkt = Uint8Array.from(_SEALED_PKT, (b, idx) => (b ^ ((idx * 73 + 41) & 0xff)) & 0xff);
+const url = decryptPacketBytes(pkt, k);
+if (url && constantTimeEqual(sha256Hex(url), BUILTIN_SHA256)) return url;
+} catch (_) {}
+return "";
+}
+
+let _mode = "default";
+let _customEnc = "";
+let _fp = BUILTIN_REV.slice(0, 8).toUpperCase();
+let _updatedAt = 0;
+let _adoptedFromUrl = false;
+
+function persistToLocalStorage() {
+try {
+localStorage.removeItem(LEGACY_LS_KEY);
+const rec = {
+_v: 2,
+mode: _mode,
+defaultRev: BUILTIN_REV,
+enc: _mode === "custom" ? _customEnc : "",
+fp: _fp,
+updatedAt: _updatedAt || Date.now(),
+};
+localStorage.setItem(CFG_LS_KEY, JSON.stringify(rec));
+} catch (_) {}
+}
+
+function applyBuiltInDefault(persist = true) {
+const defUrl = resolveBuiltInEndpoint();
+if (!defUrl) return false;
+_mode = "default";
+_customEnc = "";
+_fp = sha256Hex(defUrl).slice(0, 8).toUpperCase();
+_updatedAt = Date.now();
+if (persist) persistToLocalStorage();
+return true;
+}
+
+function applyCustomUrlInternal(rawUrl, persist = true) {
+const clean = normalizeEndpointUrl(rawUrl);
+if (!clean) return false;
+if (constantTimeEqual(sha256Hex(clean), BUILTIN_SHA256)) {
+return applyBuiltInDefault(persist);
+}
+const tok = encryptEndpointToken(clean);
+if (!tok) return false;
+_mode = "custom";
+_customEnc = tok;
+_fp = sha256Hex(clean).slice(0, 8).toUpperCase();
+_updatedAt = Date.now();
+if (persist) persistToLocalStorage();
+return true;
+}
+
+function initFromStorage() {
+try {
+localStorage.removeItem(LEGACY_LS_KEY);
+} catch (_) {}
+try {
+const raw = localStorage.getItem(CFG_LS_KEY);
+if (raw) {
+const parsed = JSON.parse(raw);
+if (parsed && typeof parsed === "object") {
+if (parsed.mode === "custom" && parsed.enc) {
+const dec = decryptEndpointToken(parsed.enc);
+if (dec && !constantTimeEqual(sha256Hex(dec), LEGACY_SHA256)) {
+if (constantTimeEqual(sha256Hex(dec), BUILTIN_SHA256)) {
+return applyBuiltInDefault(true);
+}
+_mode = "custom";
+_customEnc = String(parsed.enc);
+_fp = sha256Hex(dec).slice(0, 8).toUpperCase();
+_updatedAt = Number(parsed.updatedAt) || Date.now();
+return true;
+}
+} else if (parsed.mode === "default") {
+const ok = applyBuiltInDefault(parsed.defaultRev !== BUILTIN_REV);
+if (ok) return true;
+}
+}
+}
+} catch (_) {}
+return applyBuiltInDefault(true);
+}
+
+function getActiveEndpoint() {
+if (_mode === "custom" && _customEnc) {
+const dec = decryptEndpointToken(_customEnc);
+if (dec) return dec;
+}
+return resolveBuiltInEndpoint();
+}
+
+initFromStorage();
+
+return Object.freeze({
+isConnected() {
+return Boolean(getActiveEndpoint());
+},
+isUsingDefault() {
+return _mode !== "custom" || !_customEnc;
+},
+getMode() {
+return _mode;
+},
+getKeyFingerprint() {
+if (!_fp) {
+const ep = getActiveEndpoint();
+_fp = ep ? sha256Hex(ep).slice(0, 8).toUpperCase() : "NONE";
+}
+return _fp;
+},
+isValidEndpointInput(rawUrl) {
+return isValidEndpointUrl(rawUrl);
+},
+isValidToken(rawTok) {
+return Boolean(decryptEndpointToken(rawTok));
+},
+setCustomUrl(rawUrl) {
+const ok = applyCustomUrlInternal(rawUrl, true);
+if (ok) _adoptedFromUrl = true;
+return ok;
+},
+resetToDefault() {
+const ok = applyBuiltInDefault(true);
+if (ok) _adoptedFromUrl = true;
+return ok;
+},
+adoptIncomingParam(gdriveParam, shortGParam) {
+const gRaw = String(gdriveParam || "").trim();
+const sRaw = String(shortGParam || "").trim();
+let resolved = "";
+if (sRaw) {
+if (sRaw.startsWith("GE2")) {
+resolved = decryptEndpointToken(sRaw);
+} else if (/^[A-Za-z0-9_-]{12,200}$/.test(sRaw)) {
+resolved = normalizeEndpointUrl(`https://script.google.com/macros/s/${sRaw}/exec`);
+}
+}
+if (!resolved && gRaw) {
+resolved = normalizeEndpointUrl(gRaw);
+}
+if (!resolved) return false;
+if (constantTimeEqual(sha256Hex(resolved), LEGACY_SHA256)) {
+return applyBuiltInDefault(true);
+}
+const ok = applyCustomUrlInternal(resolved, true);
+if (ok) _adoptedFromUrl = true;
+return ok;
+},
+adoptIdbRecord(cfgVal) {
+if (_adoptedFromUrl) return;
+if (!cfgVal) return;
+if (typeof cfgVal === "object" && cfgVal._v === 2) {
+if (cfgVal.mode === "custom" && cfgVal.enc && _mode === "default") {
+const dec = decryptEndpointToken(cfgVal.enc);
+if (dec && !constantTimeEqual(sha256Hex(dec), LEGACY_SHA256)) {
+applyCustomUrlInternal(dec, true);
+}
+}
+return;
+}
+if (typeof cfgVal === "string") {
+const s = cfgVal.trim();
+if (!s) return;
+if (s.startsWith("GE2")) {
+if (_mode === "default") {
+const dec = decryptEndpointToken(s);
+if (dec && !constantTimeEqual(sha256Hex(dec), LEGACY_SHA256)) applyCustomUrlInternal(dec, true);
+}
+return;
+}
+const h = sha256Hex(s);
+if (constantTimeEqual(h, LEGACY_SHA256) || constantTimeEqual(h, BUILTIN_SHA256)) {
+return;
+}
+if (_mode === "default" && isValidEndpointUrl(s)) {
+applyCustomUrlInternal(s, true);
+}
+}
+},
+exportIdbRecord() {
+return {
+_v: 2,
+mode: _mode,
+defaultRev: BUILTIN_REV,
+enc: _mode === "custom" ? _customEnc : "",
+fp: _fp,
+updatedAt: _updatedAt || Date.now(),
+};
+},
+exportEncryptedQueryParam() {
+const ep = getActiveEndpoint();
+return ep ? encryptEndpointToken(ep) : "";
+},
+fetchJson(querySuffix = "", options = {}, timeoutMs = DRIVE_FETCH_TIMEOUT_MS) {
+const ep = getActiveEndpoint();
+if (!ep) return Promise.resolve(null);
+const qs = String(querySuffix || "");
+const fullUrl = qs ? `${ep}${qs}` : ep;
+return fetchJsonWithTimeout(fullUrl, options, timeoutMs);
+},
+postFetch(fetchOptions = {}) {
+const ep = getActiveEndpoint();
+if (!ep) return Promise.reject(new Error("Drive endpoint not configured"));
+return fetch(ep, fetchOptions);
+},
+});
+})();
 function sanitizeSafeUrl(rawUrl, allowMediaData = false) { const s = String(rawUrl || "").trim();
 if (!s) return "";
 const lower = s.toLowerCase();
@@ -1441,14 +1747,6 @@ return "";
 }
 if (lower.startsWith("blob:") && allowMediaData) return s;
 if (/^https?:\/\//i.test(lower)) return s;
-return "";
-}
-function resolveInitialGDriveUrl() { const saved = (localStorage.getItem("osca_gdrive_url") || "").trim();
-if (saved && /^https:\/\/script\.google\.com\/macros\//i.test(saved))
-return saved;
-if (DEFAULT_GDRIVE_URL && DEFAULT_GDRIVE_URL.trim()) { localStorage.setItem("osca_gdrive_url", DEFAULT_GDRIVE_URL.trim());
-return DEFAULT_GDRIVE_URL.trim();
-}
 return "";
 }
 function getLiveTodayString() { const now = new Date();
@@ -1492,7 +1790,7 @@ function isLoadedAssetValue(val) { return Boolean(val && typeof val === "string"
 }
 let liveTodayStr = getLiveTodayString();
 let liveTodayParts = liveTodayStr.split("-").map(Number);
-let appState = { selectedYear: liveTodayParts[0], selectedMonth: liveTodayParts[1] - 1, selectedDate: liveTodayStr, postersByDate: {}, leaders: [], deletedAssetIds: [], deletedLeaderIds: [], purgedLeaderIds: [], gdriveUrl: resolveInitialGDriveUrl(), adminSecurityConfig: null, };
+let appState = { selectedYear: liveTodayParts[0], selectedMonth: liveTodayParts[1] - 1, selectedDate: liveTodayStr, postersByDate: {}, leaders: [], deletedAssetIds: [], deletedLeaderIds: [], purgedLeaderIds: [], adminSecurityConfig: null, };
 appState.adminSecurityConfig = applyAdminSecurityConfigRuntime(null);
 let libraryFilterMode = "date"; // "date" | "all"
 let libraryFilterDate = liveTodayStr;
@@ -1667,7 +1965,7 @@ if (typeof rawVal === "string" && rawVal.startsWith("blob:")) { try { const r = 
 }
 if (typeof rawVal === "string" && /^https?:\/\//i.test(rawVal)) {
 const fid = extractDriveFileId(rawVal);
-if (fid && appState.gdriveUrl) { const proxied = await fetchDriveFileViaAppsScript(fid);
+if (fid && __oscaDriveVault.isConnected()) { const proxied = await fetchDriveFileViaAppsScript(fid);
 if (proxied) return await resolveAssetBlob(assetId, proxied);
 }
 try { const r = await fetch(rawVal); if (r.ok) return await r.blob(); } catch (_) {}
@@ -2018,7 +2316,7 @@ appState.adminSecurityConfig = applyAdminSecurityConfigRuntime(rCfg);
 }
 }
 const delSet = new Set(Array.isArray(meta.deletedAssetIds) ? meta.deletedAssetIds : [],);
-const canRecoverFromDrive = Boolean(appState.gdriveUrl || resolveInitialGDriveUrl(),);
+const canRecoverFromDrive = __oscaDriveVault.isConnected();
 const fallbackMap = readLeaderPngLocalFallback();
 if (meta.postersByDate) { const cleanedPosters = {};
 Object.keys(meta.postersByDate).forEach((dk) => { const list = (meta.postersByDate[dk] || [])
@@ -2099,12 +2397,8 @@ try { localStorage.removeItem(PURGED_LEADERS_LS_KEY); } catch (_) {}
 appState.leaders = (appState.leaders || []).map((l) => (l && l.isDeleted ? { ...l, isDeleted: false, deletedAt: 0 } : l));
 } catch (err) {}
 }
-function resolveDefaultGDriveUrl(cfgUrl) { if (!appState.gdriveUrl && cfgUrl) { appState.gdriveUrl = cfgUrl;
-localStorage.setItem("osca_gdrive_url", cfgUrl);
-}
-if (!appState.gdriveUrl && DEFAULT_GDRIVE_URL.trim()) { appState.gdriveUrl = DEFAULT_GDRIVE_URL.trim();
-localStorage.setItem("osca_gdrive_url", appState.gdriveUrl);
-}
+function resolveDefaultGDriveUrl(cfgUrl) {
+__oscaDriveVault.adoptIdbRecord(cfgUrl);
 }
 async function loadStateFromDB() { await initDB();
 if (!dbInstance) { restoreStateMetaBackup();
@@ -2130,7 +2424,7 @@ tx.oncomplete = () => { if (Array.isArray(syncedReq.result)) { syncedReq.result.
 if (stateReq.result) { const dbDelSet = new Set(Array.isArray(stateReq.result.deletedAssetIds)
 ? stateReq.result.deletedAssetIds
 : [],);
-const canDriveRecover = Boolean(cfgReq.result || appState.gdriveUrl || DEFAULT_GDRIVE_URL.trim(),);
+const canDriveRecover = Boolean(cfgReq.result || __oscaDriveVault.isConnected());
 const rawPosters = stateReq.result.postersByDate || {};
 const hydratedPosters = {};
 Object.keys(rawPosters).forEach((dateKey) => { const list = (rawPosters[dateKey] || [])
@@ -2259,8 +2553,7 @@ function queueMediaBlobOrDataForDB(aid, rawVal, pendingEntries) { const isBlobRe
 	if (storeVal && (!isBlobRef || !dbCachedAssetIds.has(aid))) pendingEntries.push([aid, storeVal]);
 	return storeVal;
 }
-function saveStateToDB() { if (appState.gdriveUrl) { localStorage.setItem("osca_gdrive_url", appState.gdriveUrl);
-}
+function saveStateToDB() { try { localStorage.removeItem("osca_gdrive_url"); } catch (_) {}
 const pendingAssetEntries = [];
 const compactPosters = {};
 const delSet = new Set(appState.deletedAssetIds || []);
@@ -2360,13 +2653,13 @@ pendingDbIds.push(aid);
 }
 });
 store.put(compactSnapshot, "fullState");
-cfgStore.put(appState.gdriveUrl || "", "gdriveUrl");
+cfgStore.put(__oscaDriveVault.exportIdbRecord(), "gdriveUrl");
 cfgStore.put(Array.from(syncedAssetIds), "syncedAssetIds");
 const saveMetaOnlyFallback = (reason) => {
 if (isClosingErr(reason)) { resolve(false); return; }
 try { const mTx = dbInstance.transaction([STORE_NAME, CONFIG_STORE], "readwrite");
 mTx.objectStore(STORE_NAME).put(compactSnapshot, "fullState");
-mTx.objectStore(CONFIG_STORE).put(appState.gdriveUrl || "", "gdriveUrl");
+mTx.objectStore(CONFIG_STORE).put(__oscaDriveVault.exportIdbRecord(), "gdriveUrl");
 mTx.objectStore(CONFIG_STORE).put(Array.from(syncedAssetIds), "syncedAssetIds");
 mTx.oncomplete = () => resolve(false);
 mTx.onerror = () => resolve(false);
@@ -2734,7 +3027,7 @@ if (!ids.length) return;
 ids.forEach((aid) => clearLocalAssetCachesById(aid));
 markAssetsDeleted(ids);
 await saveStateToDB();
-if (appState.gdriveUrl) { try { if (remoteApiVersion >= 2) { await postToDriveWithRetry({ action: "deleteAssetsBatch", assetIds: ids, });
+if (__oscaDriveVault.isConnected()) { try { if (remoteApiVersion >= 2) { await postToDriveWithRetry({ action: "deleteAssetsBatch", assetIds: ids, });
 } else { await Promise.all(ids.map((aid) => postToDriveWithRetry({ action: "deleteAsset", assetId: aid, }).catch(() => {}),),);
 }
 } catch (_) { await Promise.all(ids.map((aid) => postToDriveWithRetry({ action: "deleteAsset", assetId: aid, }).catch(() => {}),),);
@@ -2915,7 +3208,7 @@ renderedLeaderLimit = appState.leaders.length;
 saveStateToDB();
 renderLeadersBatch(false);
 jumpToLeaderSection(newLeader.id);
-if (appState.gdriveUrl) syncNowToCloud(true);
+if (__oscaDriveVault.isConnected()) syncNowToCloud(true);
 showToast(`Added Leader #${nextNum}!`, "success");
 }
 function extractDateStrFromAssetOrTs(rawId, tsVal) { const m = String(rawId || "").match(/(\d{4}-\d{2}-\d{2})/);
@@ -3444,7 +3737,7 @@ const cards = [];
 const missingThumbPosters = [];
 visibleEntries.forEach((itemWrap) => { if (itemWrap.type === "poster") { const { dateKey, poster } = itemWrap.entry;
 const displaySrc = getDisplayPosterSrc(poster);
-if (!displaySrc && appState.gdriveUrl && poster.id) { missingThumbPosters.push({ dateKey, poster });
+if (!displaySrc && __oscaDriveVault.isConnected() && poster.id) { missingThumbPosters.push({ dateKey, poster });
 }
 cards.push(`
 <div onclick="jumpToSavedDate('${dateKey}')" role="button" tabindex="0" class="photo-grid-card group relative aspect-4-5 rounded-xl overflow-hidden bg-slate-900 border border-slate-700 hover:border-cyan-400/60 shadow-sm text-left transition cursor-pointer"> ${
@@ -3468,7 +3761,7 @@ grid.innerHTML = cards.join("");
 if (loadMoreWrap) { loadMoreWrap.classList.toggle("hidden", visibleEntries.length >= unifiedEntries.length,);
 }
 setupSavedLibraryObserver();
-if (missingThumbPosters.length > 0 && appState.gdriveUrl) { hydrateVisiblePosterThumbnails(missingThumbPosters.map((x) => x.poster));
+if (missingThumbPosters.length > 0 && __oscaDriveVault.isConnected()) { hydrateVisiblePosterThumbnails(missingThumbPosters.map((x) => x.poster));
 }
 }
 function loadMoreLibraryItemsPage() { libraryRenderedLimit += LIBRARY_PAGE_SIZE;
@@ -3498,7 +3791,7 @@ renderCalendar();
 if (isAdminUnlocked() && !activeClientLeaderId) { renderLeadersBatch(true, true);
 updateAllLiveSlides();
 }
-if (appState.gdriveUrl) { loadDateStateFromDrive(dateStr, 0, DATE_GALLERY_PAGE_SIZE);
+if (__oscaDriveVault.isConnected()) { loadDateStateFromDrive(dateStr, 0, DATE_GALLERY_PAGE_SIZE);
 }
 document
 .getElementById("calendar-section")
@@ -3575,7 +3868,7 @@ renderCalendar();
 if (isAdminUnlocked() && !activeClientLeaderId) { renderLeadersBatch(true, true);
 updateAllLiveSlides();
 }
-if (appState.gdriveUrl) { loadDateStateFromDrive(appState.selectedDate, 0, DATE_GALLERY_PAGE_SIZE);
+if (__oscaDriveVault.isConnected()) { loadDateStateFromDrive(appState.selectedDate, 0, DATE_GALLERY_PAGE_SIZE);
 }
 }
 function selectMonth(monthIdx) { appState.selectedMonth = monthIdx;
@@ -3593,7 +3886,7 @@ renderCalendar();
 if (isAdminUnlocked() && !activeClientLeaderId) { renderLeadersBatch(true, true);
 updateAllLiveSlides();
 }
-if (appState.gdriveUrl) { loadDateStateFromDrive(appState.selectedDate, 0, DATE_GALLERY_PAGE_SIZE);
+if (__oscaDriveVault.isConnected()) { loadDateStateFromDrive(appState.selectedDate, 0, DATE_GALLERY_PAGE_SIZE);
 }
 }
 function addDaysToDateKey(dateKey, deltaDays = 0) {
@@ -3641,7 +3934,7 @@ function openAdminDatePreview(leaderId = null, targetDate = null) {
   activeClientLinkToken = encTok || "";
   activeClientVerified = true;
   enterClientSharedView(encTok || targetLeader.id, { internalLeaderId: targetLeader.id });
-  if (appState.gdriveUrl) {
+  if (__oscaDriveVault.isConnected()) {
     loadDateStateFromDrive(chosenDate, 0, DATE_GALLERY_PAGE_SIZE).then((hasNew) => {
       if (hasNew && isPreviewingFromAdmin && isAdminUnlocked() && getActiveClientViewDate() === chosenDate) {
         enterClientSharedView(targetLeader.id, { internalLeaderId: targetLeader.id, preserveScroll: true });
@@ -3696,7 +3989,7 @@ function jumpAdminPreviewDate(rawDate = "") {
   const targetId = activeClientLeaderId || (appState.leaders[0] && appState.leaders[0].id);
   if (!targetId) return;
   enterClientSharedView(targetId, { internalLeaderId: targetId, preserveScroll: true });
-  if (appState.gdriveUrl) {
+  if (__oscaDriveVault.isConnected()) {
     loadDateStateFromDrive(targetDate, 0, DATE_GALLERY_PAGE_SIZE).then((hasNew) => {
       if (hasNew && isPreviewingFromAdmin && isAdminUnlocked() && getActiveClientViewDate() === targetDate) {
         enterClientSharedView(targetId, { internalLeaderId: targetId, preserveScroll: true });
@@ -3719,7 +4012,7 @@ renderCalendar();
 if (isAdminUnlocked() && !activeClientLeaderId) { renderLeadersBatch(true, true);
 updateAllLiveSlides();
 }
-if (appState.gdriveUrl) { loadDateStateFromDrive(dateStr, 0, DATE_GALLERY_PAGE_SIZE);
+if (__oscaDriveVault.isConnected()) { loadDateStateFromDrive(dateStr, 0, DATE_GALLERY_PAGE_SIZE);
 }
 }
 function jumpToToday() { refreshLiveDateIfChanged();
@@ -3736,7 +4029,7 @@ renderCalendar();
 if (isAdminUnlocked() && !activeClientLeaderId) { renderLeadersBatch(true, true);
 updateAllLiveSlides();
 }
-if (appState.gdriveUrl) { loadDateStateFromDrive(liveTodayStr, 0, DATE_GALLERY_PAGE_SIZE);
+if (__oscaDriveVault.isConnected()) { loadDateStateFromDrive(liveTodayStr, 0, DATE_GALLERY_PAGE_SIZE);
 }
 showToast(`Jumped to Today: ${formatDisplayDate(liveTodayStr)}`, "info");
 }
@@ -3775,7 +4068,7 @@ container.innerHTML = `
 const missingThumbs = [];
 container.innerHTML = visibleSlice
 .map((poster, idx) => { const displaySrc = getDisplayPosterSrc(poster);
-if (!displaySrc && appState.gdriveUrl) { missingThumbs.push(poster);
+if (!displaySrc && __oscaDriveVault.isConnected()) { missingThumbs.push(poster);
 }
 const isChecked = selectedDatePosterIds.has(poster.id);
 return `
@@ -3794,7 +4087,7 @@ isChecked
 if (loadMoreWrap) { loadMoreWrap.classList.toggle("hidden", visibleSlice.length >= posters.length);
 }
 setupDatePostersObserver();
-if (missingThumbs.length > 0 && appState.gdriveUrl && !activeDateFetchSet.has(dateStr)
+if (missingThumbs.length > 0 && __oscaDriveVault.isConnected() && !activeDateFetchSet.has(dateStr)
 ) { hydrateVisiblePosterThumbnails(missingThumbs, () => { if (appState.selectedDate === dateStr) renderActiveDatePosters();
 });
 }
@@ -3803,7 +4096,7 @@ if (missingThumbs.length > 0 && appState.gdriveUrl && !activeDateFetchSet.has(da
 function loadMoreDatePostersPage() { const dateStr = appState.selectedDate;
 dateGalleryLimit += DATE_GALLERY_PAGE_SIZE;
 renderActiveDatePosters();
-if (appState.gdriveUrl) { loadDateStateFromDrive(dateStr, Math.max(0, dateGalleryLimit - DATE_GALLERY_PAGE_SIZE), DATE_GALLERY_PAGE_SIZE);
+if (__oscaDriveVault.isConnected()) { loadDateStateFromDrive(dateStr, Math.max(0, dateGalleryLimit - DATE_GALLERY_PAGE_SIZE), DATE_GALLERY_PAGE_SIZE);
 }
 }
 function setupDatePostersObserver() { if (typeof IntersectionObserver === "undefined") return;
@@ -3856,7 +4149,7 @@ appState.postersByDate[dateStr].push({ id: pid, dataUrl, thumbDataUrl: thumbData
 });
 event.target.value = "";
 await applyPosterUpdateImmediately(dateStr);
-if (appState.gdriveUrl) syncNowToCloud(false);
+if (__oscaDriveVault.isConnected()) syncNowToCloud(false);
 showToast(
 `${files.length} 4:5 poster(s) saved for ${formatDisplayDate(dateStr)}!`,
 "success",);
@@ -3878,7 +4171,7 @@ id: `poster_${dateStr}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
 dataUrl: converted, dateKey: dateStr, name: "Google Drive Poster", uploadedAt: Date.now(), });
 input.value = "";
 applyPosterUpdateImmediately(dateStr);
-if (appState.gdriveUrl) syncNowToCloud(false);
+if (__oscaDriveVault.isConnected()) syncNowToCloud(false);
 showToast(
 `Google Drive poster added for ${formatDisplayDate(dateStr)}!`,
 "success",);
@@ -3931,7 +4224,7 @@ if (activeClientLeaderId) {
 purgeNonTodayClientPosters();
 try { localStorage.setItem(CLIENT_LAST_DATE_LS_KEY, liveTodayStr); } catch (_) {}
 enterClientSharedView(activeClientLinkToken || activeClientLeaderId, { preserveScroll: true });
-if (appState.gdriveUrl && activeClientLinkToken) {
+if (__oscaDriveVault.isConnected() && activeClientLinkToken) {
 loadClientFastFromDrive(activeClientLinkToken, { isBackground: false });
 }
 } else if (isAdminUnlocked()) {
@@ -3997,7 +4290,7 @@ if (renderSrc) { imgs.forEach((img) => { if (img.getAttribute("src") !== renderS
 }
 });
 }
-if (active && active.id && !String(active.id).startsWith("sample_") && (!active.dataUrl || active.isAssetRef) && appState.gdriveUrl) { ensurePosterOriginalLoaded(active).then((fullUrl) => { if (fullUrl) { const latestPosters = getStrictlyCurrentDatePosters(targetDate);
+if (active && active.id && !String(active.id).startsWith("sample_") && (!active.dataUrl || active.isAssetRef) && __oscaDriveVault.isConnected()) { ensurePosterOriginalLoaded(active).then((fullUrl) => { if (fullUrl) { const latestPosters = getStrictlyCurrentDatePosters(targetDate);
 const latestIdx = getFrameSlideIndex(Math.max(1, latestPosters.length), slotKey, slideIndex);
 const currentActive = latestPosters[latestIdx];
 if (currentActive && currentActive.id === active.id) { const fullSrc = getRenderSrc(fullUrl);
@@ -4352,7 +4645,7 @@ function renderLeadersBatch(reset = true, syncRender = false) {
     } else {
       container.insertAdjacentHTML("beforeend", firstHtml);
     }
-    if (appState.gdriveUrl) {
+    if (__oscaDriveVault.isConnected()) {
       firstSlice.forEach((l) => hydrateSingleLeaderOnDemand(l.id));
     }
   }
@@ -4370,7 +4663,7 @@ function renderLeadersBatch(reset = true, syncRender = false) {
         .map((l) => buildLeaderCardHtml(l, latestSrc, latestPosters.length))
         .join("");
       container.insertAdjacentHTML("beforeend", chunkHtml);
-      if (appState.gdriveUrl) {
+      if (__oscaDriveVault.isConnected()) {
         nextSlice.forEach((l) => hydrateSingleLeaderOnDemand(l.id));
       }
       cursor = nextEnd;
@@ -4495,7 +4788,7 @@ function renderPngFrameCard(
   `;
 }
 async function fetchDriveFileViaAppsScript(fileId) {
-  if (!fileId || !appState.gdriveUrl) return null;
+  if (!fileId || !__oscaDriveVault.isConnected()) return null;
   const cacheKey = `drv_${fileId}`;
   if (assetMemoryCache.has(cacheKey)) return assetMemoryCache.get(cacheKey);
   const idbVal = hydrateStoredAssetValue(cacheKey, await readSingleAssetFromIDB(cacheKey));
@@ -4504,8 +4797,8 @@ async function fetchDriveFileViaAppsScript(fileId) {
     return idbVal;
   }
   try {
-    const info = await fetchJsonWithTimeout(
-      `${appState.gdriveUrl}?action=getDriveFile&fileId=${encodeURIComponent(fileId)}&t=${Date.now()}`,
+    const info = await __oscaDriveVault.fetchJson(
+      `?action=getDriveFile&fileId=${encodeURIComponent(fileId)}&t=${Date.now()}`,
       { cache: "no-store" },
       35000,
     );
@@ -4522,8 +4815,8 @@ async function fetchDriveFileViaAppsScript(fileId) {
         info.totalLength || 0,
         info.mime || "image/png",
         async (ci) => {
-          const ch = await fetchJsonWithTimeout(
-            `${appState.gdriveUrl}?action=getDriveFile&fileId=${encodeURIComponent(fileId)}&chunk=${ci}&t=${Date.now()}`,
+          const ch = await __oscaDriveVault.fetchJson(
+            `?action=getDriveFile&fileId=${encodeURIComponent(fileId)}&chunk=${ci}&t=${Date.now()}`,
             { cache: "no-store" },
             30000,
           );
@@ -4535,7 +4828,7 @@ async function fetchDriveFileViaAppsScript(fileId) {
   return null;
 }
 function scheduleCloudSync(silent = true, delayMs = 450) {
-  if (!appState.gdriveUrl) return;
+  if (!__oscaDriveVault.isConnected()) return;
   if (fieldSyncDebounceTimer) clearTimeout(fieldSyncDebounceTimer);
   fieldSyncDebounceTimer = setTimeout(() => {
     fieldSyncDebounceTimer = null;
@@ -4599,7 +4892,7 @@ rotateLeaderShareCredentials(leader);
 updateLeaderLockBadgeDom(leaderId, false);
 showToast(`Password removed for #${leader.number} — new Direct Open link ready (old link expired)!`, "info");
 await saveStateToDB();
-if (appState.gdriveUrl) await syncNowToCloud(false);
+if (__oscaDriveVault.isConnected()) await syncNowToCloud(false);
 } else { if (inp) inp.focus();
 showToast("No password needed! Type one only if you want to lock this leader's link.", "info");
 }
@@ -4741,7 +5034,7 @@ async function saveLeaderDetails(leaderId) {
   await saveStateToDB();
   renderSingleLeaderCard(leader.id);
   renderSavedLibrary();
-  if (appState.gdriveUrl) syncNowToCloud(false);
+  if (__oscaDriveVault.isConnected()) syncNowToCloud(false);
   showToast(
     `Saved #${leader.number} (${getLeaderDisplayNameForDate(leader, activeDate)} • All Dates)${leader.portalPasswordHash ? " • Password Protected" : " • Direct Open"}!`,
     "success",
@@ -4754,7 +5047,7 @@ async function notifyDriveLeaderDeleted(
   oldIds,
   removeSlot = false,
 ) {
-  if (!appState.gdriveUrl) return;
+  if (!__oscaDriveVault.isConnected()) return;
   setSyncPillVisible(
     true,
     removeSlot
@@ -4800,7 +5093,7 @@ async function notifyDriveLeaderDeleted(
   }
 }
 async function notifyDriveLeaderReset(leaderId, leaderNumber, oldName, oldIds) {
-  if (!appState.gdriveUrl) return;
+  if (!__oscaDriveVault.isConnected()) return;
   setSyncPillVisible(true, `Resetting #${leaderNumber} on Google Drive...`);
   try {
     const resetBody = {
@@ -4924,7 +5217,7 @@ async function handleLeaderPngUpload(event, leaderId, slotKey) {
       await permanentlyDeleteAssetsFromCloudAndLocal([oldId]);
     } else {
       await saveStateToDB();
-      if (appState.gdriveUrl) syncNowToCloud(false);
+      if (__oscaDriveVault.isConnected()) syncNowToCloud(false);
     }
     showToast(
       `Saved ${slotKey === "png1" ? "PNG Frame 1" : "PNG Frame 2"} (${formatDisplayDate(targetDate)}) for #${leader.number}!`,
@@ -4981,7 +5274,7 @@ async function handleLeaderBothPngUpload(event, leaderId) {
     } else {
       await saveStateToDB();
     }
-    if (appState.gdriveUrl) syncNowToCloud(false);
+    if (__oscaDriveVault.isConnected()) syncNowToCloud(false);
     showToast(
       files.length === 2
         ? `Saved PNG Frame 1 & 2 (${formatDisplayDate(targetDate)}) for #${leader.number}!`
@@ -5019,7 +5312,7 @@ async function setLeaderPngFromDriveLink(leaderId, slotKey) {
     await permanentlyDeleteAssetsFromCloudAndLocal([oldId]);
   } else {
     await saveStateToDB();
-    if (appState.gdriveUrl) syncNowToCloud(false);
+    if (__oscaDriveVault.isConnected()) syncNowToCloud(false);
   }
   showToast(
     `Google Drive PNG (${formatDisplayDate(targetDate)}) linked & saved for #${leader.number}!`,
@@ -5085,7 +5378,7 @@ async function handleLeaderBillUpload(event, leaderId) {
     if (activeClientLeaderId === leader.id) {
       enterClientSharedView(leader.id, { preserveScroll: true });
     }
-    if (appState.gdriveUrl) {
+    if (__oscaDriveVault.isConnected()) {
       if (oldId)
         postToDriveWithRetry({ action: "deleteAsset", assetId: oldId }).catch(
           () => {},
@@ -6287,7 +6580,7 @@ async function handleBillGenerateAndSend(actionMode = "send") {
     if (activeClientLeaderId === leader.id) {
       enterClientSharedView(leader.id, { preserveScroll: true });
     }
-    if (appState.gdriveUrl) {
+    if (__oscaDriveVault.isConnected()) {
       if (oldId)
         postToDriveWithRetry({ action: "deleteAsset", assetId: oldId }).catch(
           () => {},
@@ -6353,7 +6646,7 @@ async function hydrateClientBillIfNeeded(leader) {
     leader.bill &&
     leader.bill.isAssetRef &&
     leader.bill.id &&
-    appState.gdriveUrl
+    __oscaDriveVault.isConnected()
   ) {
     showToast("Loading your Official Bill PDF from cloud...", "info");
     const fetched = await fetchDriveAsset(leader.bill.id);
@@ -6716,12 +7009,12 @@ ctx.putImageData(imgData, 0, 0);
 }
 const MAX_EXPORT_PNG_DOWNLOAD_BYTES = 10 * 1024 * 1024;
 async function renderCompositeExport(leader, slotKey, chosenPoster, opts = {}) { const activeDate = normalizeDateKey(chosenPoster && chosenPoster.dateKey) || getContextTargetDate();
-if (chosenPoster && chosenPoster.id && !String(chosenPoster.id).startsWith("sample_") && (!chosenPoster.dataUrl || chosenPoster.isAssetRef) && appState.gdriveUrl) { await ensurePosterOriginalLoaded(chosenPoster);
+if (chosenPoster && chosenPoster.id && !String(chosenPoster.id).startsWith("sample_") && (!chosenPoster.dataUrl || chosenPoster.isAssetRef) && __oscaDriveVault.isConnected()) { await ensurePosterOriginalLoaded(chosenPoster);
 }
 const strictSlot = getLeaderPngForDateStrict(leader, slotKey, activeDate);
 let rawOverlay = strictSlot.data;
 const overlayAssetId = strictSlot.id;
-if (rawOverlay === "__ASSET_REF__" && overlayAssetId && appState.gdriveUrl) { const fetched = await fetchDriveAsset(overlayAssetId);
+if (rawOverlay === "__ASSET_REF__" && overlayAssetId && __oscaDriveVault.isConnected()) { const fetched = await fetchDriveAsset(overlayAssetId);
 if (fetched) { applyLeaderAssetToMemory(leader, slotKey, overlayAssetId, fetched, { dateKey: activeDate, });
 rawOverlay = fetched;
 saveStateToDB();
@@ -6927,7 +7220,7 @@ function jumpToFirstSearchResult() { if (searchMatches.length > 0) { jumpToLeade
 } else { showToast("Enter a leader name, phone number, or #1..#500.", "info");
 }
 }
-function hydrateSingleLeaderOnDemand(leaderId) { if (!appState.gdriveUrl) return;
+function hydrateSingleLeaderOnDemand(leaderId) { if (!__oscaDriveVault.isConnected()) return;
 const leader = appState.leaders.find((l) => l.id === leaderId);
 if (!leader || isLeaderMarkedDeleted(leader)) return;
 const delSet = new Set(appState.deletedAssetIds || []);
@@ -7021,13 +7314,9 @@ const leader = appState.leaders.find((l) => l.id === leaderId);
 const encToken = leader ? encryptLeaderLinkToken(leader) : "";
 if (encToken) { url.searchParams.set("l", encToken);
 }
-const activeGUrl = String(appState.gdriveUrl || "").trim();
-const defGUrl = String(DEFAULT_GDRIVE_URL || "").trim();
-if (activeGUrl && activeGUrl !== defGUrl) {
-const macroMatch = !isLocalDevHost ? activeGUrl.match(/^https:\/\/script\.google\.com\/macros\/s\/([A-Za-z0-9_-]+)\/exec$/i) : null;
-if (macroMatch) { url.searchParams.set("g", macroMatch[1]);
-} else { url.searchParams.set("gdrive", activeGUrl);
-}
+if (__oscaDriveVault.isConnected() && !__oscaDriveVault.isUsingDefault()) {
+const encG = __oscaDriveVault.exportEncryptedQueryParam();
+if (encG) url.searchParams.set("g", encG);
 }
 return url.toString();
 }
@@ -7347,7 +7636,7 @@ saveStateToDB();
 const effective = leader.customShareLink || defaultEncLink;
 const syncedMsg = syncShareMessageLinkLine(leader, effective);
 updateShareWhatsAppHref(leader, effective, syncedMsg);
-if (appState.gdriveUrl) syncNowToCloud(true);
+if (__oscaDriveVault.isConnected()) syncNowToCloud(true);
 showToast("Share link saved!", "success");
 }
 function resetCustomShareLink() { if (!activeShareLeaderId) return;
@@ -7360,7 +7649,7 @@ document.getElementById("share-link-input").value = defaultLink;
 saveStateToDB();
 const syncedMsg = syncShareMessageLinkLine(leader, defaultLink);
 updateShareWhatsAppHref(leader, defaultLink, syncedMsg);
-if (appState.gdriveUrl) syncNowToCloud(true);
+if (__oscaDriveVault.isConnected()) syncNowToCloud(true);
 showToast("Reset to encrypted link!", "info");
 }
 async function rotateLeaderShareLink() { if (!activeShareLeaderId) return;
@@ -7376,7 +7665,7 @@ if (linkEl) linkEl.value = newLink;
 const syncedMsg = syncShareMessageLinkLine(leader, newLink);
 updateShareWhatsAppHref(leader, newLink, syncedMsg);
 showToast("New encrypted link generated! Old shared links are now disabled.", "success");
-if (appState.gdriveUrl) { await syncNowToCloud(true);
+if (__oscaDriveVault.isConnected()) { await syncNowToCloud(true);
 } else { await saveStateToDB();
 }
 }
@@ -7457,7 +7746,7 @@ if (entered && expectedHash && constantTimeEqual(sha256Hex(entered), expectedHas
 setVolatileClientAuth(leader.id, expectedHash);
 if (errorEl) errorEl.classList.add("hidden");
 if (input) input.value = "";
-if (appState.gdriveUrl) { loadClientFastFromDrive(paramLeader, { isBackground: true, pwHash: expectedHash, });
+if (__oscaDriveVault.isConnected()) { loadClientFastFromDrive(paramLeader, { isBackground: true, pwHash: expectedHash, });
 }
 enterClientSharedView(paramLeader, { internalLeaderId: leader.id });
 showToast("लीडर पोर्टल सफलतापूर्वक खुल गया!", "success");
@@ -7515,7 +7804,7 @@ if (activeClientLeaderId) { enterClientSharedView(activeClientLeaderId, { preser
 const framesTargetEl = document.getElementById("client-frames-container") || document.getElementById("client-quality-bar");
 if (framesTargetEl) { framesTargetEl.scrollIntoView({ behavior: "smooth", block: "start", });
 }
-if ((!targetPoster.dataUrl || targetPoster.isAssetRef) && !String(targetPoster.id).startsWith("sample_") && appState.gdriveUrl) { showToast("फुल HD क्वालिटी पोस्टर लोड हो रहा है...", "info");
+if ((!targetPoster.dataUrl || targetPoster.isAssetRef) && !String(targetPoster.id).startsWith("sample_") && __oscaDriveVault.isConnected()) { showToast("फुल HD क्वालिटी पोस्टर लोड हो रहा है...", "info");
 await ensurePosterOriginalLoaded(targetPoster);
 const updatedPosters = getStrictlyCurrentDatePosters(viewDate);
 const resolvedIdx = Math.max(0, updatedPosters.findIndex((p) => p && p.id === targetPoster.id),);
@@ -7762,7 +8051,7 @@ const frame1Src = isLoadedAssetValue(p1StrictClient.data)
 : "";
 allGrid.innerHTML = visiblePosters
 .map((p, pIdx) => { const dispSrc = getDisplayPosterSrc(p);
-if (!dispSrc && appState.gdriveUrl) missingClientThumbs.push(p);
+if (!dispSrc && __oscaDriveVault.isConnected()) missingClientThumbs.push(p);
 const isCurrent = p.id === activePosterId;
 return `
 <button type="button" onclick="selectClientTodayPoster(${pIdx}, '${escapeHtml(p.id)}')" title="ऊपर फ्रेम में पोस्टर #${pIdx + 1} देखें व डाउनलोड करें" class="photo-grid-card osca-poster-tile w-full text-left cursor-pointer rounded-xl border ${isCurrent ? "border-cyan-400 ring-2 ring-cyan-400/60 bg-slate-900 shadow-lg shadow-cyan-500/15" : "border-slate-800 bg-slate-900/75 hover:border-cyan-400/70"} p-2 flex flex-col gap-1.5 transition"><span class="w-full flex items-center justify-between text-[11px] font-bold text-slate-200"><span>#${pIdx + 1}${isCurrent ? " • फ्रेम में" : ""}</span><span class="text-cyan-300 text-[10px]">${formatDisplayDate(viewDate)}</span></span><span class="relative block w-full aspect-4-5 rounded-lg overflow-hidden bg-slate-950 border border-slate-700 transition"> ${
@@ -7777,7 +8066,7 @@ ${frame1Src ? `<img src="${frame1Src}" draggable="false" loading="lazy" decoding
 `;
 })
 .join("");
-if (missingClientThumbs.length > 0 && appState.gdriveUrl) { hydrateVisiblePosterThumbnails(missingClientThumbs, () => { if (activeClientLeaderId === leader.id) { enterClientSharedView(leader.id, { preserveScroll: true });
+if (missingClientThumbs.length > 0 && __oscaDriveVault.isConnected()) { hydrateVisiblePosterThumbnails(missingClientThumbs, () => { if (activeClientLeaderId === leader.id) { enterClientSharedView(leader.id, { preserveScroll: true });
 }
 });
 }
@@ -7795,7 +8084,7 @@ statFramesEl.textContent = readyFrameCount === 2 ? "2/2 तैयार" : ready
 }
 syncAutoSlideButtonsUI();
 syncDownloadQualityControlsUI();
-if (appState.gdriveUrl) { hydrateSingleLeaderOnDemand(leader.id);
+if (__oscaDriveVault.isConnected()) { hydrateSingleLeaderOnDemand(leader.id);
 }
 scheduleDeferredOscaWebsiteLoad(!options.preserveScroll);
 if (!options.preserveScroll) { window.scrollTo({ top: 0, behavior: "smooth" });
@@ -7864,7 +8153,9 @@ const url = new URL(getBasePortalUrl());
 url.search = "";
 url.hash = "";
 url.searchParams.set("view", "leaders");
-if (appState.gdriveUrl && !DEFAULT_GDRIVE_URL.trim()) { url.searchParams.set("gdrive", appState.gdriveUrl);
+if (__oscaDriveVault.isConnected() && !__oscaDriveVault.isUsingDefault()) {
+const encG = __oscaDriveVault.exportEncryptedQueryParam();
+if (encG) url.searchParams.set("g", encG);
 }
 const newWin = window.open(url.toString(), "_blank");
 if (!newWin) { window.history.pushState({}, "", url.toString());
@@ -7893,61 +8184,156 @@ window.scrollTo({ top: 0, behavior: "smooth" });
 /*************************************************************************
  * 13. GOOGLE DRIVE MULTI-FILE CLOUD SYNC & CROSS-DEVICE MERGE ENGINE
  *************************************************************************/
-function openGDriveModal() { document.getElementById("gdrive-url-input").value = appState.gdriveUrl;
+function toggleGDriveInputVisibility() {
+const inp = document.getElementById("gdrive-url-input");
+const icon = document.getElementById("gdrive-url-eye-icon");
+if (!inp) return;
+if (inp.type === "password") {
+inp.type = "text";
+if (icon) icon.className = "fa-regular fa-eye-slash";
+} else {
+inp.type = "password";
+if (icon) icon.className = "fa-regular fa-eye";
+}
+}
+function openGDriveModal() {
+const inp = document.getElementById("gdrive-url-input");
+const icon = document.getElementById("gdrive-url-eye-icon");
+if (inp) {
+inp.value = "";
+inp.type = "password";
+}
+if (icon) icon.className = "fa-regular fa-eye";
 updateGDriveStatus();
 const modal = document.getElementById("gdrive-modal");
 modal.classList.remove("hidden");
 modal.classList.add("flex");
 }
-function closeGDriveModal() { const modal = document.getElementById("gdrive-modal");
+function closeGDriveModal() {
+const inp = document.getElementById("gdrive-url-input");
+const icon = document.getElementById("gdrive-url-eye-icon");
+if (inp) {
+inp.value = "";
+inp.type = "password";
+}
+if (icon) icon.className = "fa-regular fa-eye";
+const modal = document.getElementById("gdrive-modal");
 modal.classList.add("hidden");
 modal.classList.remove("flex");
 }
-function updateGDriveStatus() { const dot = document.getElementById("gdrive-dot");
+function updateGDriveStatus() {
+const dot = document.getElementById("gdrive-dot");
 const statusEl = document.getElementById("gdrive-status-text");
 const verAlert = document.getElementById("gdrive-version-alert");
-if (appState.gdriveUrl) { const needsUpgrade = remoteApiVersion < 3;
-if (dot) { dot.className = needsUpgrade ? "w-2 h-2 rounded-full bg-amber-400 animate-pulse" : "w-2 h-2 rounded-full bg-emerald-400";
-}
+const modeLbl = document.getElementById("gdrive-vault-mode-label");
+const fpBadge = document.getElementById("gdrive-vault-fp");
+const resetBtn = document.getElementById("gdrive-reset-default-btn");
+const connected = __oscaDriveVault.isConnected();
+const isDef = __oscaDriveVault.isUsingDefault();
+const fp = __oscaDriveVault.getKeyFingerprint();
+if (connected) {
+const needsUpgrade = remoteApiVersion < 3;
+if (dot) { dot.className = needsUpgrade ? "w-2 h-2 rounded-full bg-amber-400 animate-pulse" : "w-2 h-2 rounded-full bg-emerald-400"; }
 if (statusEl) {
 statusEl.textContent = needsUpgrade
-? `Status: Connected (Apps Script v${remoteApiVersion} • Update to v5 for Unlimited Poster & PNG Cloud Sync)`
-: `Status: Connected (Apps Script v${remoteApiVersion} • Unlimited Poster & PNG Cloud Sync Active)`;
+? `Status: Connected • Encrypted ${isDef ? "Fixed Default" : "Custom"} Vault (Apps Script v${remoteApiVersion} • Update to v5 recommended)`
+: `Status: Connected • Encrypted ${isDef ? "Fixed Default" : "Custom"} Vault (Apps Script v${remoteApiVersion} • Unlimited Cloud Sync Active)`;
 }
-if (verAlert) { verAlert.classList.toggle("hidden", !needsUpgrade);
+if (modeLbl) {
+modeLbl.textContent = isDef
+? "Built-in Fixed Endpoint Active (Encrypted & Hidden)"
+: "Custom Admin Endpoint Active (Encrypted & Hidden)";
 }
-} else { if (dot) dot.className = "w-2 h-2 rounded-full bg-amber-400";
-if (statusEl)
-statusEl.textContent = "Status: Not connected (Paste your Google Apps Script /exec URL above)";
+if (fpBadge) {
+fpBadge.textContent = `Key ID: #${fp}`;
+fpBadge.classList.remove("hidden");
+}
+if (resetBtn) resetBtn.classList.toggle("hidden", isDef);
+if (verAlert) { verAlert.classList.toggle("hidden", !needsUpgrade); }
+} else {
+if (dot) dot.className = "w-2 h-2 rounded-full bg-amber-400";
+if (statusEl) statusEl.textContent = "Status: Not connected (Paste your encrypted Google Apps Script /exec URL above)";
+if (modeLbl) modeLbl.textContent = "No Drive endpoint active";
+if (fpBadge) fpBadge.classList.add("hidden");
+if (resetBtn) resetBtn.classList.add("hidden");
 if (verAlert) verAlert.classList.add("hidden");
 }
 }
-async function saveGDriveUrl() { const val = document.getElementById("gdrive-url-input").value.trim();
-if (val && !val.includes("script.google.com/macros/")) { showToast("Please paste a valid Google Apps Script Web App URL ending with /exec.", "error",);
+async function saveGDriveUrl() {
+const inp = document.getElementById("gdrive-url-input");
+const icon = document.getElementById("gdrive-url-eye-icon");
+const val = String((inp && inp.value) || "").trim();
+if (!val) {
+if (__oscaDriveVault.isConnected()) {
+showToast("Encrypted Drive endpoint is already active. Paste a new /exec URL to change it, or use Refresh.", "info");
+await manualFullCloudRefreshAndSync();
+} else {
+showToast("Please paste a valid Google Apps Script Web App URL ending with /exec.", "error");
+}
 return;
 }
-appState.gdriveUrl = val;
-localStorage.setItem("osca_gdrive_url", val);
+if (!__oscaDriveVault.isValidEndpointInput(val)) {
+showToast("Please paste a valid Google Apps Script Web App URL ending with /exec.", "error");
+return;
+}
+const ok = __oscaDriveVault.setCustomUrl(val);
+if (!ok) {
+showToast("Could not encrypt & save endpoint URL.", "error");
+return;
+}
+if (inp) {
+inp.value = "";
+inp.type = "password";
+}
+if (icon) icon.className = "fa-regular fa-eye";
 await saveStateToDB();
 updateGDriveStatus();
-if (val) { await manualFullCloudRefreshAndSync();
-} else { showToast("Google Drive URL cleared.", "info");
+showToast("New endpoint encrypted & updated cleanly!", "success");
+await manualFullCloudRefreshAndSync();
 }
+async function resetToDefaultGDriveUrl() {
+__oscaDriveVault.resetToDefault();
+const inp = document.getElementById("gdrive-url-input");
+const icon = document.getElementById("gdrive-url-eye-icon");
+if (inp) {
+inp.value = "";
+inp.type = "password";
 }
-function copyCrossDeviceAdminLink() { if (!appState.gdriveUrl) { showToast("Please connect your Google Apps Script URL first.", "error");
+if (icon) icon.className = "fa-regular fa-eye";
+await saveStateToDB();
+updateGDriveStatus();
+showToast("Restored fixed built-in encrypted Apps Script endpoint!", "success");
+await manualFullCloudRefreshAndSync();
+}
+function copyCrossDeviceAdminLink() {
+if (!__oscaDriveVault.isConnected()) {
+showToast("Please connect your Google Apps Script URL first.", "error");
+return;
+}
+const encG = __oscaDriveVault.exportEncryptedQueryParam();
+if (!encG) {
+showToast("Unable to generate encrypted cross-device link.", "error");
 return;
 }
 const url = new URL(getBasePortalUrl());
 url.search = "";
 url.hash = "";
-url.searchParams.set("gdrive", appState.gdriveUrl);
+url.searchParams.set("g", encG);
+const linkStr = url.toString();
+const fallbackCopy = () => {
 const tempInput = document.createElement("input");
-tempInput.value = url.toString();
+tempInput.value = linkStr;
 document.body.appendChild(tempInput);
 tempInput.select();
 document.execCommand("copy");
 tempInput.remove();
-showToast("Cross-Device Link copied! Open once on your other device.", "success",);
+};
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(linkStr).catch(fallbackCopy);
+} else {
+fallbackCopy();
+}
+showToast("Encrypted Cross-Device Link copied! Endpoint stays hidden.", "success");
 }
 function copyAppsScriptCode() { const el = document.getElementById("apps-script-code");
 el.select();
@@ -7986,7 +8372,7 @@ async function postToDriveWithRetry(payloadObj, retries = 3) { const bodyStr = J
 const timeoutMs = Math.min(65000, Math.max(25000, Math.round((bodyStr.length / 100000) * 1500)),);
 for (let attempt = 1; attempt <= retries; attempt++) { const controller = new AbortController();
 const timer = setTimeout(() => controller.abort(), timeoutMs);
-try { const res = await fetch(appState.gdriveUrl, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: bodyStr, signal: controller.signal, });
+try { const res = await __oscaDriveVault.postFetch({ method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: bodyStr, signal: controller.signal, });
 if (!res.ok) {
 throw new Error(`HTTP ${res.status}`);
 }
@@ -8006,7 +8392,7 @@ if (attempt === retries) {
 if (typeof navigator !== "undefined" && navigator.onLine !== false && err && err.name !== "AbortError" && !/^HTTP \d+/.test(err.message || "")
 ) { const fbCtrl = new AbortController();
 const fbTimer = setTimeout(() => fbCtrl.abort(), timeoutMs);
-try { await fetch(appState.gdriveUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: bodyStr, signal: fbCtrl.signal, });
+try { await __oscaDriveVault.postFetch({ method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: bodyStr, signal: fbCtrl.signal, });
 return true;
 } catch (_) { throw err;
 } finally { clearTimeout(fbTimer);
@@ -8144,7 +8530,7 @@ return batches;
  * Pulls remote state first so phone & laptop uploads merge cleanly,
  * then pushes any new local uploads to Google Drive in #1 -> #2 -> #3 order.
  */
-async function manualFullCloudRefreshAndSync() { if (!appState.gdriveUrl) { openGDriveModal();
+async function manualFullCloudRefreshAndSync() { if (!__oscaDriveVault.isConnected()) { openGDriveModal();
 showToast("Paste your Google Apps Script /exec URL to connect Phone & Laptop.", "info",);
 return;
 }
@@ -8186,7 +8572,7 @@ if (Object.keys(cur).length > 0) targetLeader.pngsByDate[dk] = cur;
 }
 return rescued;
 }
-async function uploadLargeAssetToDriveChunks(assetId, dataOrBlob, meta = {}, onChunkProgress = null,) { if (!assetId || !dataOrBlob || !appState.gdriveUrl) return false;
+async function uploadLargeAssetToDriveChunks(assetId, dataOrBlob, meta = {}, onChunkProgress = null,) { if (!assetId || !dataOrBlob || !__oscaDriveVault.isConnected()) return false;
 let blob = typeof Blob !== "undefined" && dataOrBlob instanceof Blob ? dataOrBlob : null;
 if (!blob && isBlobRefValue(dataOrBlob)) { blob = await resolveAssetBlob(assetId, dataOrBlob);
 }
@@ -8225,7 +8611,7 @@ if (typeof onChunkProgress === "function") { onChunkProgress(doneChunks, totalCh
 await postToDriveWithRetry({ action: "finalizeAssetChunks", assetId, totalChunks, totalLength: str.length, mime: meta.mime || "image/png", thumbDataUrl: meta.thumbDataUrl || "", });
 return true;
 }
-async function syncNowToCloud(silent = false, forceUploadAll = false) { if (!appState.gdriveUrl) { await saveStateToDB();
+async function syncNowToCloud(silent = false, forceUploadAll = false) { if (!__oscaDriveVault.isConnected()) { await saveStateToDB();
 if (!silent)
 showToast("Saved locally! Connect Google Drive URL to sync across devices.", "info",);
 return;
@@ -8240,14 +8626,14 @@ const progressEl = document.getElementById("sync-progress-text");
 let needsBackgroundPull = false;
 try { await saveStateToDB();
 // Fast metadata-only pull FIRST so remoteApiVersion & existing Drive deletions/items are known before compacting payload
-const remoteState = await fetchJsonWithTimeout(
-`${appState.gdriveUrl}?action=getState&metaOnly=1&t=${Date.now()}`,
+const remoteState = await __oscaDriveVault.fetchJson(
+`?action=getState&metaOnly=1&t=${Date.now()}`,
 { cache: "no-store" }, 25000,);
 let pingRes = null;
 if (remoteState && remoteState.apiVersion) { setRemoteApiVersion(remoteState.apiVersion);
 updateGDriveStatus();
 } else {
-pingRes = await fetchJsonWithTimeout(`${appState.gdriveUrl}?action=ping&t=${Date.now()}`, { cache: "no-store" }, 8000);
+pingRes = await __oscaDriveVault.fetchJson(`?action=ping&t=${Date.now()}`, { cache: "no-store" }, 8000);
 if (pingRes && pingRes.apiVersion) setRemoteApiVersion(pingRes.apiVersion);
 updateGDriveStatus();
 }
@@ -8450,15 +8836,15 @@ const idbVal = hydrateStoredAssetValue(assetId, await readSingleAssetFromIDB(ass
 if (idbVal) { assetMemoryCache.set(assetId, idbVal);
 return idbVal;
 }
-if (!appState.gdriveUrl) return null;
+if (!__oscaDriveVault.isConnected()) return null;
 const inflightKey = `full:${assetId}`;
 if (inFlightAssetPromises.has(inflightKey)) { return await inFlightAssetPromises.get(inflightKey);
 }
 const p = (async () => {
 try {
 for (let attempt = 1; attempt <= 2; attempt++) {
-const data = await fetchJsonWithTimeout(
-`${appState.gdriveUrl}?action=getAsset&id=${encodeURIComponent(assetId)}&t=${Date.now()}`,
+const data = await __oscaDriveVault.fetchJson(
+`?action=getAsset&id=${encodeURIComponent(assetId)}&t=${Date.now()}`,
 { cache: "no-store" }, 35000,);
 if (data && data.chunked && data.totalChunks > 0) {
 const assembled = await assembleChunkedResponseToAsset(
@@ -8467,8 +8853,8 @@ data.totalChunks,
 data.totalLength || 0,
 data.mime || "image/png",
 async (ci) => {
-const ch = await fetchJsonWithTimeout(
-`${appState.gdriveUrl}?action=getAssetChunk&id=${encodeURIComponent(assetId)}&chunk=${ci}&t=${Date.now()}`,
+const ch = await __oscaDriveVault.fetchJson(
+`?action=getAssetChunk&id=${encodeURIComponent(assetId)}&chunk=${ci}&t=${Date.now()}`,
 { cache: "no-store" }, 30000,);
 return ch && ch.chunkData ? ch.chunkData : "";
 },);
@@ -8498,13 +8884,13 @@ const idbFull = await readSingleAssetFromIDB(assetId);
 if (idbFull) { assetMemoryCache.set(assetId, idbFull);
 return idbFull;
 }
-if (!appState.gdriveUrl) return null;
+if (!__oscaDriveVault.isConnected()) return null;
 const inflightKey = `thm:${assetId}`;
 if (inFlightAssetPromises.has(inflightKey)) { return await inFlightAssetPromises.get(inflightKey);
 }
 const p = (async () => { try { const actionName = remoteApiVersion >= 3 ? "getAssetThumb" : "getAsset";
-const data = await fetchJsonWithTimeout(
-`${appState.gdriveUrl}?action=${actionName}&id=${encodeURIComponent(assetId)}&t=${Date.now()}`,
+const data = await __oscaDriveVault.fetchJson(
+`?action=${actionName}&id=${encodeURIComponent(assetId)}&t=${Date.now()}`,
 { cache: "no-store" }, 12000,);
 if (data && data.dataUrl) { if (data.isThumb) { thumbMemoryCache.set(assetId, data.dataUrl);
 writeSingleAssetToIDB(`thm_${assetId}`, data.dataUrl);
@@ -8520,7 +8906,7 @@ return null;
 inFlightAssetPromises.set(inflightKey, p);
 return await p;
 }
-async function hydrateVisiblePosterThumbnails(postersList, onBatchUpdate) { if (!appState.gdriveUrl || !Array.isArray(postersList) || postersList.length === 0) { return;
+async function hydrateVisiblePosterThumbnails(postersList, onBatchUpdate) { if (!__oscaDriveVault.isConnected() || !Array.isArray(postersList) || postersList.length === 0) { return;
 }
 const queue = postersList.filter((p) => p && p.id && !getDisplayPosterSrc(p),);
 if (!queue.length) return;
@@ -8538,7 +8924,7 @@ updateAllLiveSlides();
 if (typeof onBatchUpdate === "function") onBatchUpdate();
 }
 }
-async function loadDateStateFromDrive(dateStr, offset = 0, limit = DATE_GALLERY_PAGE_SIZE,) { if (!appState.gdriveUrl || !dateStr) return false;
+async function loadDateStateFromDrive(dateStr, offset = 0, limit = DATE_GALLERY_PAGE_SIZE,) { if (!__oscaDriveVault.isConnected() || !dateStr) return false;
 if (remoteApiVersion < 3) { const existingList = (appState.postersByDate[dateStr] || []).slice(offset, offset + limit,);
 await hydrateVisiblePosterThumbnails(existingList, () => { if (appState.selectedDate === dateStr) renderActiveDatePosters();
 renderSavedLibrary();
@@ -8554,8 +8940,7 @@ return true;
 loadedDatePages.add(pageKey);
 activeDateFetchSet.add(dateStr);
 try {
-const url = `${appState.gdriveUrl}?action=getDateState&date=${encodeURIComponent(dateStr)}&offset=${offset}&limit=${limit}&t=${Date.now()}`;
-const data = await fetchJsonWithTimeout(url, { cache: "no-store" }, 12000);
+const data = await __oscaDriveVault.fetchJson(`?action=getDateState&date=${encodeURIComponent(dateStr)}&offset=${offset}&limit=${limit}&t=${Date.now()}`, { cache: "no-store" }, 12000);
 if (!data || data.error) { loadedDatePages.delete(pageKey);
 return false;
 }
@@ -8613,13 +8998,13 @@ loadedDatePages.delete(pageKey);
 return false;
 }
 }
-async function restoreFromDriveManual() { if (!appState.gdriveUrl) { showToast("Enter and connect your Google Apps Script URL first.", "error");
+async function restoreFromDriveManual() { if (!__oscaDriveVault.isConnected()) { showToast("Enter and connect your Google Apps Script URL first.", "error");
 return;
 }
 showToast("Fetching latest posters & PNGs from Google Drive...", "info");
 await loadFromGoogleDrive(true);
 }
-async function scanDriveByDateAndName() { if (!appState.gdriveUrl) { showToast("Enter and connect your Google Apps Script URL first.", "error");
+async function scanDriveByDateAndName() { if (!__oscaDriveVault.isConnected()) { showToast("Enter and connect your Google Apps Script URL first.", "error");
 return;
 }
 showToast("Scanning Google Drive folders by Date & Leader Name...", "info");
@@ -8764,7 +9149,7 @@ return merged;
  * 2) Immediately opens the client view without waiting for remaining today posters.
  * 3) Hydrates remaining today posters (#2, #3...) silently in the background.
  */
-async function loadClientFastFromDrive(leaderParam, options = {}) { if (!appState.gdriveUrl || isPullingNow) return false;
+async function loadClientFastFromDrive(leaderParam, options = {}) { if (!__oscaDriveVault.isConnected() || isPullingNow) return false;
 isPullingNow = true;
 lastCloudPullAt = Date.now();
 const isBg = Boolean(options.isBackground);
@@ -8781,16 +9166,16 @@ const authPwHash =
 options.pwHash ||
 getVolatileClientAuth(cleanedParam) ||
 (matchedLocal ? getVolatileClientAuth(matchedLocal.id) : "") || "";
-const fastUrl = `${appState.gdriveUrl}?action=getLeaderFast&token=${encodeURIComponent(resolvedToken)}&date=${encodeURIComponent(liveTodayStr)}&firstOnly=1${authPwHash ? `&pwHash=${encodeURIComponent(authPwHash)}` : ""}&t=${Date.now()}`;
-const metaUrl = `${appState.gdriveUrl}?action=getLeaderMeta&token=${encodeURIComponent(resolvedToken)}&t=${Date.now()}`;
+const fastQuery = `?action=getLeaderFast&token=${encodeURIComponent(resolvedToken)}&date=${encodeURIComponent(liveTodayStr)}&firstOnly=1${authPwHash ? `&pwHash=${encodeURIComponent(authPwHash)}` : ""}&t=${Date.now()}`;
+const metaQuery = `?action=getLeaderMeta&token=${encodeURIComponent(resolvedToken)}&t=${Date.now()}`;
 if (!isBg) {
-fetchJsonWithTimeout(metaUrl, { cache: "no-store", retries: 1 }, 8000).then((metaRes) => {
+__oscaDriveVault.fetchJson(metaQuery, { cache: "no-store", retries: 1 }, 8000).then((metaRes) => {
 if (metaRes && metaRes.ok && metaRes.name && !activeClientVerified) {
 updateClientLoadingWelcome(metaRes.name, resolvedToken);
 }
 }).catch(() => {});
 }
-const data = await fetchJsonWithTimeout(fastUrl, { cache: "no-store", retries: 2 }, 18000,);
+const data = await __oscaDriveVault.fetchJson(fastQuery, { cache: "no-store", retries: 2 }, 18000,);
 if (!data) {
 if (matchedLocal && leaderSecretMatchesDecoded(matchedLocal.shareSecret, decodedToken) && !matchedLocal.isDeleted) {
 activeClientLeaderId = matchedLocal.id;
@@ -9046,7 +9431,7 @@ return false;
 async function loadFromGoogleDrive(notify = false, options = {}) { const targetClientId = options.clientLeaderId || activeClientLeaderId || null;
 if (targetClientId) { return await loadClientFastFromDrive(targetClientId, { isBackground: !notify, });
 }
-if (!appState.gdriveUrl || isPullingNow) return false;
+if (!__oscaDriveVault.isConnected() || isPullingNow) return false;
 isPullingNow = true;
 lastCloudPullAt = Date.now();
 if (notify) { setSyncPillVisible(true, "Loading from Drive...");
@@ -9055,8 +9440,8 @@ loadedDatePages.clear();
 try { const endpointAction = options.scanFolders ? "scanDriveFolders" : "getState";
 const reqTimeout = options.scanFolders ? 25000 : DRIVE_FETCH_TIMEOUT_MS;
 const metaSuffix = options.scanFolders ? "" : "&metaOnly=1";
-const data = await fetchJsonWithTimeout(
-`${appState.gdriveUrl}?action=${endpointAction}${metaSuffix}&t=${Date.now()}`,
+const data = await __oscaDriveVault.fetchJson(
+`?action=${endpointAction}${metaSuffix}&t=${Date.now()}`,
 { cache: "no-store" }, reqTimeout,);
 if (!data || (!data.postersByDate && !data.leaders && !data.deletedLeaderIds && !data.purgedLeaderIds)
 )
@@ -9407,7 +9792,7 @@ try { alreadyScanned = sessionStorage.getItem("osca_auto_drive_scan_v1") === "1"
 if (!alreadyScanned)
 sessionStorage.setItem("osca_auto_drive_scan_v1", "1");
 } catch (_) {}
-if (!alreadyScanned) { setTimeout(() => { if (!isPullingNow && !isSyncingNow && appState.gdriveUrl) { loadFromGoogleDrive(false, { scanFolders: true });
+if (!alreadyScanned) { setTimeout(() => { if (!isPullingNow && !isSyncingNow && __oscaDriveVault.isConnected()) { loadFromGoogleDrive(false, { scanFolders: true });
 }
 }, 300);
 }
@@ -9421,7 +9806,7 @@ if (notify) setSyncPillVisible(false);
 }
 }
 function startBackgroundCloudPolling() { if (autoPollInterval) clearInterval(autoPollInterval);
-autoPollInterval = setInterval(() => { if (document.visibilityState === "visible" && appState.gdriveUrl && !isSyncingNow && !isPullingNow && !activeShareState) { if (activeClientLeaderId && activeClientLinkToken) { loadClientFastFromDrive(activeClientLinkToken, { isBackground: true });
+autoPollInterval = setInterval(() => { if (document.visibilityState === "visible" && __oscaDriveVault.isConnected() && !isSyncingNow && !isPullingNow && !activeShareState) { if (activeClientLeaderId && activeClientLinkToken) { loadClientFastFromDrive(activeClientLinkToken, { isBackground: true });
 } else if (!activeClientLeaderId) { loadFromGoogleDrive(false);
 }
 }
@@ -9492,6 +9877,10 @@ function buildSelectedPhotoShareUrl(shareId) { const baseUrl = getBasePortalUrl(
 const u = new URL(baseUrl);
 u.search = "";
 u.searchParams.set("share", shareId);
+if (__oscaDriveVault.isConnected() && !__oscaDriveVault.isUsingDefault()) {
+const encG = __oscaDriveVault.exportEncryptedQueryParam();
+if (encG) u.searchParams.set("g", encG);
+}
 return u.toString();
 }
 async function createAndOpenSelectedPhotosShareModal() { const dateStr = appState.selectedDate || liveTodayStr;
@@ -9510,7 +9899,7 @@ const shareItems = posters.map((p) => ({ id: p.id, kind: "poster", type: "image/
 const createdAt = Date.now();
 activeCreatedShareContext = { shareId, title: shareTitle, dateKey: dateStr, createdAt, items: shareItems, };
 saveLocalShareRecord({ shareId, title: shareTitle, dateKey: dateStr, createdAt, items: shareItems, });
-if (appState.gdriveUrl) { try { const chunkedAssetsToUpload = [];
+if (__oscaDriveVault.isConnected()) { try { const chunkedAssetsToUpload = [];
 const lightShareItems = shareItems.map((rest) => { const copyIt = { ...rest };
 const srcAsset = posters.find((p) => p.id === rest.id);
 if (srcAsset && isLoadedAssetValue(srcAsset.dataUrl)) { if (isBlobRefValue(srcAsset.dataUrl) || srcAsset.dataUrl.length > 750000) { if (!syncedAssetIds.has(srcAsset.id)) chunkedAssetsToUpload.push({ asset: srcAsset, mime: srcAsset.type || "image/png", thumb: srcAsset.thumbDataUrl || thumbMemoryCache.get(srcAsset.id) || "" });
@@ -9666,14 +10055,13 @@ if (fullLocal) { assetMemoryCache.set(assetId, fullLocal);
 return fullLocal;
 }
 }
-if (!appState.gdriveUrl) return null;
+if (!__oscaDriveVault.isConnected()) return null;
 const inflightKey = `share:${shareId}:${thumbOnly ? "thm" : "full"}:${assetId}`;
 if (inFlightAssetPromises.has(inflightKey)) { return await inFlightAssetPromises.get(inflightKey);
 }
 const p = (async () => {
 try {
-const url = `${appState.gdriveUrl}?action=getShareAsset&shareId=${encodeURIComponent(shareId)}&id=${encodeURIComponent(assetId)}&thumb=${thumbOnly ? "1" : "0"}&t=${Date.now()}`;
-const data = await fetchJsonWithTimeout(url, { cache: "no-store" }, 35000);
+const data = await __oscaDriveVault.fetchJson(`?action=getShareAsset&shareId=${encodeURIComponent(shareId)}&id=${encodeURIComponent(assetId)}&thumb=${thumbOnly ? "1" : "0"}&t=${Date.now()}`, { cache: "no-store" }, 35000);
 if (data && data.chunked && data.totalChunks > 0) {
 const assembled = await assembleChunkedResponseToAsset(
 assetId,
@@ -9681,8 +10069,8 @@ data.totalChunks,
 data.totalLength || 0,
 data.mime || "image/png",
 async (ci) => {
-const ch = await fetchJsonWithTimeout(
-`${appState.gdriveUrl}?action=getShareAssetChunk&shareId=${encodeURIComponent(shareId)}&id=${encodeURIComponent(assetId)}&chunk=${ci}&t=${Date.now()}`,
+const ch = await __oscaDriveVault.fetchJson(
+`?action=getShareAssetChunk&shareId=${encodeURIComponent(shareId)}&id=${encodeURIComponent(assetId)}&chunk=${ci}&t=${Date.now()}`,
 { cache: "no-store" }, 30000,);
 return ch && ch.chunkData ? ch.chunkData : "";
 },);
@@ -9725,10 +10113,9 @@ if (modeBadge) {
 modeBadge.innerHTML = `<i class="fa-solid fa-images text-[10px]"></i> शेयर की गई गैलरी`;
 }
 let initialBundle = null;
-if (appState.gdriveUrl) {
+if (__oscaDriveVault.isConnected()) {
 try {
-const url = `${appState.gdriveUrl}?action=getShareBundle&shareId=${encodeURIComponent(shareId)}&offset=0&limit=${SHARE_PAGE_SIZE}&t=${Date.now()}`;
-const res = await fetchJsonWithTimeout(url, { cache: "no-store" }, 12000);
+const res = await __oscaDriveVault.fetchJson(`?action=getShareBundle&shareId=${encodeURIComponent(shareId)}&offset=0&limit=${SHARE_PAGE_SIZE}&t=${Date.now()}`, { cache: "no-store" }, 12000);
 if (res && (res.ok || res.validShare) && Array.isArray(res.items)) { initialBundle = res;
 }
 } catch (_) {}
@@ -9836,9 +10223,8 @@ const shareId = activeShareState.shareId;
 const nextOffset = activeShareState.items.length;
 try { let nextItems = [];
 let hasMore = false;
-if (appState.gdriveUrl) {
-const url = `${appState.gdriveUrl}?action=getShareBundle&shareId=${encodeURIComponent(shareId)}&offset=${nextOffset}&limit=${SHARE_PAGE_SIZE}&t=${Date.now()}`;
-const res = await fetchJsonWithTimeout(url, { cache: "no-store" }, 12000);
+if (__oscaDriveVault.isConnected()) {
+const res = await __oscaDriveVault.fetchJson(`?action=getShareBundle&shareId=${encodeURIComponent(shareId)}&offset=${nextOffset}&limit=${SHARE_PAGE_SIZE}&t=${Date.now()}`, { cache: "no-store" }, 12000);
 if (res && (res.ok || res.validShare) && Array.isArray(res.items)) { nextItems = res.items;
 hasMore = Boolean(res.hasMore);
 }
@@ -10217,7 +10603,7 @@ async function loadStudioUntaintedImage(rawSrc, assetId = "") { if (!rawSrc || r
 	}
 	if (/^https?:\/\//i.test(rawSrc)) {
 	const drvId = extractDriveFileId(rawSrc);
-	if (drvId && appState.gdriveUrl) { try { const fetched = await fetchDriveFileViaAppsScript(drvId);
+	if (drvId && __oscaDriveVault.isConnected()) { try { const fetched = await fetchDriveFileViaAppsScript(drvId);
 	if (fetched) {
 	if (isBlobRefValue(fetched)) {
 	const b = await resolveAssetBlob(`drv_${drvId}`, fetched);
@@ -10435,7 +10821,7 @@ async function openLeaderPngStudioEditor(leaderId, slotKey = "png1", dateOverrid
 	const dKey = normalizeDateKey(dateOverride) || normalizeDateKey(appState.selectedDate) || liveTodayStr;
 	const slot = getLeaderPngForDateStrict(leader, slotKey, dKey);
 	let src = slot.data;
-	if (src === "__ASSET_REF__" && slot.id && appState.gdriveUrl) { src = await fetchDriveAsset(slot.id);
+	if (src === "__ASSET_REF__" && slot.id && __oscaDriveVault.isConnected()) { src = await fetchDriveAsset(slot.id);
 	}
 	const hasExisting = isLoadedAssetValue(src);
 	const framePosters = getStrictlyCurrentDatePosters(dKey);
@@ -11598,7 +11984,7 @@ async function persistStudioWatermarkToTargetLeader(silent = false) {
 	renderSingleLeaderCard(leader.id);
 	populateStudioWatermarkLeaderDropdown();
 	await saveStateToDB();
-	if (appState.gdriveUrl) syncNowToCloud(false);
+	if (__oscaDriveVault.isConnected()) syncNowToCloud(false);
 	if (!silent) {
 		const msg = leader.watermark
 			? `Watermark saved for Leader #${leader.number} only (other leaders unchanged)!`
@@ -12536,7 +12922,7 @@ async function saveStudioEditedResult(saveAsCopy = false) { if (!canUseAdminStud
 	renderSavedLibrary();
 	if (oldId && oldId !== newPngId) { await permanentlyDeleteAssetsFromCloudAndLocal([oldId]);
 	} else { await saveStateToDB(); }
-	if (appState.gdriveUrl) syncNowToCloud(false);
+	if (__oscaDriveVault.isConnected()) syncNowToCloud(false);
 	showToast(`Saved ${targetSlot === "png1" ? "PNG Frame 1" : "PNG Frame 2"} for #${leader.number}!`, "success");
 	closeStudioEditor();
 	} else { const dKey = studioState.targetDate;
@@ -12556,7 +12942,7 @@ async function saveStudioEditedResult(saveAsCopy = false) { if (!canUseAdminStud
 	else appState.postersByDate[dKey].push(posterObj);
 	await applyPosterUpdateImmediately(dKey);
 	if (oldPosterId && oldPosterId !== newPid) await permanentlyDeleteAssetsFromCloudAndLocal([oldPosterId]);
-	if (appState.gdriveUrl) syncNowToCloud(false);
+	if (__oscaDriveVault.isConnected()) syncNowToCloud(false);
 	showToast(existingIdx !== -1 ? "Poster updated & synced!" : `New Studio Poster saved for ${formatDisplayDate(dKey)}!`, "success");
 	closeStudioEditor();
 	}
@@ -12597,19 +12983,15 @@ const viewModeParam = params.get("view");
 const routeGuardCheck = (!shareParam && !sharedLeaderParam) ? validateAdminRouteSecurity() : { blocked: false };
 if (!shareParam && !sharedLeaderParam) { syncAdminSecurityLockUi(); }
 const urlGShort = !routeGuardCheck.blocked ? params.get("g") : null;
-const urlGdrive = !routeGuardCheck.blocked
-  ? (params.get("gdrive") || (urlGShort ? `https://script.google.com/macros/s/${urlGShort.trim()}/exec` : null))
-  : null;
-if (urlGdrive) { appState.gdriveUrl = urlGdrive.trim();
-localStorage.setItem("osca_gdrive_url", appState.gdriveUrl);
-}
+const urlGdrive = !routeGuardCheck.blocked ? params.get("gdrive") : null;
+const adoptedUrlParam = (urlGShort || urlGdrive) ? __oscaDriveVault.adoptIncomingParam(urlGdrive, urlGShort) : false;
 await loadStateFromDB();
 applyAdminSecurityConfigRuntime();
 ensureLeaderSlots();
 updateGDriveStatus();
-if (!shareParam && !sharedLeaderParam && appState.gdriveUrl && !isAdminUnlocked()) {
+if (!shareParam && !sharedLeaderParam && __oscaDriveVault.isConnected() && !isAdminUnlocked()) {
 try {
-const metaCfgRes = await fetchJsonWithTimeout(`${appState.gdriveUrl}?action=getState&metaOnly=1&t=${Date.now()}`, { cache: "no-store" }, 6000);
+const metaCfgRes = await __oscaDriveVault.fetchJson(`?action=getState&metaOnly=1&t=${Date.now()}`, { cache: "no-store" }, 6000);
 if (metaCfgRes && metaCfgRes.adminSecurityConfig && typeof metaCfgRes.adminSecurityConfig === "object") {
 const remSec = normalizeAdminSecurityConfig(metaCfgRes.adminSecurityConfig);
 const locSec = getAdminSecurityConfig();
@@ -12620,7 +13002,7 @@ syncAdminSecurityLockUi();
 }
 } catch (_) {}
 }
-if (urlGdrive) { const cleanUrl = new URL(window.location.href);
+if (adoptedUrlParam || urlGdrive || urlGShort) { const cleanUrl = new URL(window.location.href);
 cleanUrl.searchParams.delete("gdrive");
 cleanUrl.searchParams.delete("g");
 window.history.replaceState({}, "", cleanUrl.toString());
@@ -12640,7 +13022,7 @@ const prevClientTok = (() => { try { return localStorage.getItem(CLIENT_LAST_TOK
 const prevClientDate = (() => { try { return localStorage.getItem(CLIENT_LAST_DATE_LS_KEY) || ""; } catch (_) { return ""; } })();
 const decodedTok = decryptEncryptedLeaderToken(cleanSharedTok);
 if (!decodedTok) {
-if (appState.gdriveUrl) await wipeAllClientDeviceCacheStorage();
+if (__oscaDriveVault.isConnected()) await wipeAllClientDeviceCacheStorage();
 enterInvalidLeaderLinkView();
 return;
 }
@@ -12648,7 +13030,7 @@ const tokenChanged = Boolean(prevClientTok && prevClientTok !== cleanSharedTok);
 const dateRolledOver = Boolean(prevClientDate && prevClientDate !== liveTodayStr);
 let matchedByNum = appState.leaders.find((l) => l.id === decodedTok.id || String(l.number) === String(decodedTok.number));
 let localSecretMatches = Boolean(matchedByNum && leaderSecretMatchesDecoded(matchedByNum.shareSecret, decodedTok));
-if (appState.gdriveUrl && (tokenChanged || (matchedByNum && !localSecretMatches))) {
+if (__oscaDriveVault.isConnected() && (tokenChanged || (matchedByNum && !localSecretMatches))) {
 await wipeAllClientDeviceCacheStorage();
 matchedByNum = null;
 localSecretMatches = false;
@@ -12659,22 +13041,23 @@ updateClientLoadingWelcome(localSecretMatches ? matchedByNum : null, cleanShared
 const isDeletedLocal = isLeaderMarkedDeleted(matchedByNum, decodedTok.id);
 const hasCachedTodayFirst = Boolean((appState.postersByDate[liveTodayStr] || []).some((p) => p && p.dataUrl && !p.isAssetRef,),);
 const hasCachedFrames = Boolean(matchedByNum && (isLoadedAssetValue(matchedByNum.png1) || isLoadedAssetValue(matchedByNum.png2)),);
+const hasVaultDrive = __oscaDriveVault.isConnected();
 if (isDeletedLocal) { activeClientLeaderId = decodedTok.id;
 activeClientLinkToken = cleanSharedTok;
 enterClientSharedView(cleanSharedTok);
 startLivePosterSlider();
 startBackgroundCloudPolling();
-if (appState.gdriveUrl) { loadClientFastFromDrive(cleanSharedTok, { isBackground: true });
+if (hasVaultDrive) { loadClientFastFromDrive(cleanSharedTok, { isBackground: true });
 }
-} else if (localSecretMatches && (!appState.gdriveUrl || (!tokenChanged && !dateRolledOver)) && (hasCachedTodayFirst || hasCachedFrames || !appState.gdriveUrl)) { activeClientLeaderId = matchedByNum.id;
+} else if (localSecretMatches && (!hasVaultDrive || (!tokenChanged && !dateRolledOver)) && (hasCachedTodayFirst || hasCachedFrames || !hasVaultDrive)) { activeClientLeaderId = matchedByNum.id;
 activeClientLinkToken = cleanSharedTok;
 activeClientVerified = true;
 enterClientSharedView(cleanSharedTok);
 startLivePosterSlider();
 startBackgroundCloudPolling();
-if (appState.gdriveUrl) { loadClientFastFromDrive(cleanSharedTok, { isBackground: true });
+if (hasVaultDrive) { loadClientFastFromDrive(cleanSharedTok, { isBackground: true });
 }
-} else if (appState.gdriveUrl) { const driveOk = await loadClientFastFromDrive(cleanSharedTok, { isBackground: false });
+} else if (hasVaultDrive) { const driveOk = await loadClientFastFromDrive(cleanSharedTok, { isBackground: false });
 if (driveOk && activeClientLeaderId) { enterClientSharedView(cleanSharedTok);
 startLivePosterSlider();
 startBackgroundCloudPolling();
@@ -12691,7 +13074,7 @@ renderLeadersBatch();
 startLivePosterSlider();
 activateAllLeadersDirectoryTab();
 startBackgroundCloudPolling();
-if (appState.gdriveUrl) { loadFromGoogleDrive(false);
+if (__oscaDriveVault.isConnected()) { loadFromGoogleDrive(false);
 }
 } else { registerActiveAdminWindowHeartbeat();
 renderCalendar();
@@ -12699,14 +13082,14 @@ renderLeadersBatch();
 startLivePosterSlider();
 activateManagerView();
 startBackgroundCloudPolling();
-if (appState.gdriveUrl) { loadFromGoogleDrive(false);
+if (__oscaDriveVault.isConnected()) { loadFromGoogleDrive(false);
 }
 }
 } finally { window.__oscaStartupDone = true; }
 });
 function triggerVisibilityRefresh() { flushPendingStateSave();
 refreshLiveDateIfChanged();
-if (document.visibilityState === "visible" && appState.gdriveUrl && !isSyncingNow && !isPullingNow && !activeShareState && Date.now() - lastCloudPullAt > 4000 && ((activeClientLeaderId && activeClientLinkToken) || isAdminUnlocked())
+if (document.visibilityState === "visible" && __oscaDriveVault.isConnected() && !isSyncingNow && !isPullingNow && !activeShareState && Date.now() - lastCloudPullAt > 4000 && ((activeClientLeaderId && activeClientLinkToken) || isAdminUnlocked())
 ) { if (activeClientLeaderId && activeClientLinkToken) { loadClientFastFromDrive(activeClientLinkToken, { isBackground: true });
 } else if (isAdminUnlocked()) { loadFromGoogleDrive(false);
 }
