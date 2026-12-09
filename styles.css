@@ -1,0 +1,750 @@
+/* Instant route guard visibility rules for ?leader= client links */
+html.is-client-link #admin-view,
+html.is-client-link #admin-header-controls,
+html.is-client-link #admin-lock-screen,
+html.is-client-link #bottom-search-bar,
+html.is-client-link #mobile-app-nav {
+  display: none !important;
+}
+html.is-share-link #client-view {
+  display: none !important;
+}
+html.is-client-link #site-official-footer,
+html.is-share-link #site-official-footer,
+html.is-client-link .admin-only-info,
+html.is-share-link .admin-only-info {
+  display: none !important;
+}
+html.is-client-link #client-loading-screen {
+  display: flex !important;
+}
+html.is-client-link.client-ready #client-loading-screen {
+  display: none !important;
+}
+
+/* Admin Password Lock Screen visibility */
+html.admin-locked:not(.is-client-link) #admin-view,
+html.admin-locked:not(.is-client-link) #admin-header-controls,
+html.admin-locked:not(.is-client-link) #bottom-search-bar,
+html.admin-locked:not(.is-client-link) #mobile-app-nav,
+html.admin-locked:not(.is-client-link) #site-official-footer,
+html.admin-locked #studio-editor-modal,
+html.is-client-link #studio-editor-modal,
+html.is-share-link #studio-editor-modal,
+html.admin-locked #photo-lightbox-edit-btn,
+html.is-client-link #photo-lightbox-edit-btn,
+html.is-share-link #photo-lightbox-edit-btn,
+html.admin-locked .admin-edit-btn,
+html.is-client-link .admin-edit-btn,
+html.is-share-link .admin-edit-btn {
+  display: none !important;
+}
+html.admin-locked:not(.is-client-link) #admin-lock-screen {
+  display: flex !important;
+}
+html.is-client-link #client-view:not(.hidden),
+#client-view:not(.hidden) {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+#client-lock-screen:not(.hidden) {
+  display: flex !important;
+}
+
+:root {
+  color-scheme: dark;
+  --bg-deep: #070a12;
+  --bg-panel: #0a0f1c;
+  --bg-card: rgba(14, 21, 38, 0.85);
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --accent-cyan: #00f0ff;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+  max-width: 100%;
+  overscroll-behavior-y: contain;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  overflow-x: clip;
+  max-width: 100%;
+  min-height: 100dvh;
+  background-color: #070a12;
+  color: #f1f5f9;
+}
+
+.glass-card,
+.glass-clean,
+.leader-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+img {
+  max-width: 100%;
+}
+
+button,
+[role="button"] {
+  cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #00f0ff;
+  outline-offset: 2px;
+}
+
+.glass-clean {
+  background: rgba(10, 15, 28, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-color: var(--border-subtle);
+}
+
+.glass-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-clean,
+  .glass-card {
+    background: #0b1120;
+  }
+}
+
+.studio-brand-logo {
+  filter: drop-shadow(0 2px 8px rgba(0, 240, 255, 0.18));
+  transition: filter 0.25s ease, transform 0.25s ease;
+}
+
+.gradient-accent-text {
+  display: inline-block;
+  background: linear-gradient(135deg, #00f0ff 0%, #38bdf8 35%, #c084fc 70%, #00f0ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+@supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+  .gradient-accent-text {
+    color: #38bdf8;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.mobile-fab-safe {
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+.app-tap:active {
+  transform: scale(0.97);
+}
+
+@media (display-mode: standalone) {
+  .hide-when-installed {
+    display: none !important;
+  }
+}
+
+/* 4:5 campaign poster aspect ratio */
+.aspect-4-5 {
+  aspect-ratio: 4 / 5;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Keep layout/style containment on cards without breaking offscreen text/scroll */
+.leader-card {
+  contain: layout style;
+}
+
+.photo-grid-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 200px 250px;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .whatsapp-pulse,
+  .leader-highlight,
+  .popdown-animate,
+  .shake-error,
+  .osca-logo-float,
+  .osca-orb-a,
+  .osca-orb-b,
+  .osca-shield-ring,
+  .osca-login-enter,
+  .osca-btn-sheen::after,
+  .osca-progress-bar::after,
+  .osca-tricolor-bar,
+  .osca-ring-spin,
+  .osca-campaign-halo,
+  .osca-stagger-1,
+  .osca-stagger-2,
+  .osca-stagger-3,
+  .osca-stagger-4,
+  .osca-step-pill::before {
+    animation: none !important;
+  }
+}
+
+@media print {
+  #admin-lock-screen,
+  #client-lock-screen,
+  #bottom-search-bar,
+  #mobile-app-nav,
+  input[type="password"] {
+    display: none !important;
+  }
+}
+
+@keyframes pulseRing {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 14px rgba(34, 197, 94, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+  }
+}
+
+.whatsapp-pulse {
+  animation: pulseRing 2s infinite;
+}
+
+@keyframes highlightFlash {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(0, 240, 255, 0);
+    border-color: rgba(148, 163, 184, 0.2);
+  }
+  25%,
+  75% {
+    box-shadow: 0 0 0 6px rgba(0, 240, 255, 0.4);
+    border-color: #00f0ff;
+  }
+}
+
+.leader-highlight {
+  animation: highlightFlash 2.4s ease-in-out;
+}
+
+@keyframes popDownReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.popdown-animate {
+  animation: popDownReveal 0.25s ease-out;
+}
+
+@keyframes shakeError {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-8px);
+  }
+  40%,
+  80% {
+    transform: translateX(8px);
+  }
+}
+
+.shake-error {
+  animation: shakeError 0.35s ease-in-out;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Admin Poster & PNG Studio Editor */
+.studio-checkerboard {
+  background-color: #0f172a;
+  background-image:
+    linear-gradient(45deg, rgba(148, 163, 184, 0.16) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(148, 163, 184, 0.16) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(148, 163, 184, 0.16) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(148, 163, 184, 0.16) 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+}
+
+.studio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(51, 65, 85, 0.9);
+  outline: none;
+  cursor: pointer;
+}
+
+.studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: #22d3ee;
+  border: 2px solid #070a12;
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.55);
+  cursor: pointer;
+}
+
+.studio-slider::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: #22d3ee;
+  border: 2px solid #070a12;
+  cursor: pointer;
+}
+
+.studio-touch-canvas {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.se-card {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(51, 65, 85, 0.85);
+  border-radius: 0.75rem;
+  padding: 0.625rem;
+}
+
+.se-pill {
+  padding: 0.35rem 0.55rem;
+  border-radius: 0.5rem;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid rgba(51, 65, 85, 0.9);
+  background: #0f172a;
+  color: #e2e8f0;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.se-pill:hover {
+  border-color: rgba(34, 211, 238, 0.6);
+  background: #1e293b;
+}
+
+.se-pill.is-active {
+  background: #06b6d4;
+  border-color: #22d3ee;
+  color: #020617;
+  font-weight: 800;
+}
+
+.se-lbl {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #cbd5e1;
+  margin-bottom: 2px;
+}
+
+.se-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #67e8f9;
+  font-size: 10px;
+}
+
+.se-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.65);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.se-swatch:hover {
+  transform: scale(1.1);
+}
+
+html.admin-route-blocked #admin-login-form-wrap {
+  display: none !important;
+}
+
+html.admin-route-blocked #admin-tamper-alert {
+  display: block !important;
+}
+
+html.is-pwa-installed .hide-when-installed {
+  display: none !important;
+}
+
+@keyframes oscaLogoFloat {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+    filter: drop-shadow(0 0 18px rgba(34, 211, 238, 0.28));
+  }
+  50% {
+    transform: translateY(-4px) scale(1.025);
+    filter: drop-shadow(0 0 28px rgba(56, 189, 248, 0.48));
+  }
+}
+
+@keyframes oscaProgressShimmer {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(210%);
+  }
+}
+
+.osca-logo-float {
+  animation: oscaLogoFloat 2.6s ease-in-out infinite;
+}
+
+.osca-progress-bar::after {
+  content: "";
+  display: block;
+  width: 55%;
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, #22d3ee, #34d399, transparent);
+  animation: oscaProgressShimmer 1.35s ease-in-out infinite;
+}
+
+@keyframes oscaOrbDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.1);
+    opacity: 0.72;
+  }
+}
+
+@keyframes oscaOrbDriftAlt {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.04);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(-16px, 14px, 0) scale(0.95);
+    opacity: 0.6;
+  }
+}
+
+@keyframes oscaLoginEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes oscaShieldRipple {
+  0% {
+    transform: scale(0.94);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+}
+
+@keyframes oscaBtnSheen {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  45%,
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+  }
+}
+
+.osca-login-grid {
+  background-image:
+    radial-gradient(circle at 50% 45%, rgba(34, 211, 238, 0.12), transparent 62%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 34px 34px, 34px 34px;
+}
+
+.osca-orb-a {
+  animation: oscaOrbDrift 7.5s ease-in-out infinite;
+}
+
+.osca-orb-b {
+  animation: oscaOrbDriftAlt 9s ease-in-out infinite;
+}
+
+.osca-login-enter {
+  animation: oscaLoginEnter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.osca-shield-ring {
+  animation: oscaShieldRipple 2.4s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+}
+
+.osca-login-card-aura {
+  background:
+    linear-gradient(155deg, rgba(15, 23, 42, 0.94) 0%, rgba(7, 11, 22, 0.97) 100%);
+  box-shadow:
+    0 24px 70px -18px rgba(0, 0, 0, 0.88),
+    0 0 42px -12px rgba(6, 182, 212, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.osca-btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.osca-btn-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.42),
+    transparent
+  );
+  animation: oscaBtnSheen 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes oscaTricolorFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes oscaRingSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes oscaCampaignHalo {
+  0%,
+  100% {
+    transform: scale(0.96);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.85;
+  }
+}
+
+@keyframes oscaStaggerIn {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.osca-tricolor-bar {
+  background: linear-gradient(
+    90deg,
+    #ff9933 0%,
+    #ffffff 24%,
+    #138808 50%,
+    #22d3ee 76%,
+    #ff9933 100%
+  );
+  background-size: 220% 100%;
+  animation: oscaTricolorFlow 5s linear infinite;
+}
+
+.osca-ring-spin {
+  background: conic-gradient(
+    from 0deg,
+    rgba(255, 153, 51, 0.85),
+    rgba(34, 211, 238, 0.9),
+    rgba(19, 136, 8, 0.85),
+    rgba(255, 153, 51, 0.85)
+  );
+  animation: oscaRingSpin 4.5s linear infinite;
+}
+
+.osca-campaign-halo {
+  animation: oscaCampaignHalo 3.2s ease-in-out infinite;
+}
+
+.osca-stagger-1 {
+  animation: oscaStaggerIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.02s both;
+}
+
+.osca-stagger-2 {
+  animation: oscaStaggerIn 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.osca-stagger-3 {
+  animation: oscaStaggerIn 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+}
+
+.osca-stagger-4 {
+  animation: oscaStaggerIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+
+.osca-frame-card {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.osca-frame-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(34, 211, 238, 0.55);
+  box-shadow:
+    0 18px 40px -16px rgba(0, 0, 0, 0.75),
+    0 0 28px -10px rgba(6, 182, 212, 0.28);
+}
+
+.osca-poster-tile {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.osca-poster-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px -12px rgba(6, 182, 212, 0.35);
+}
+
+@keyframes oscaStepDotPulse {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+}
+
+.osca-step-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+  flex-shrink: 0;
+  animation: oscaStepDotPulse 1.5s ease-in-out infinite;
+}
+
+/* Unauthorized Browser Image Copy/Download/Share Shield (Admin + Leader Panels) */
+#admin-view .photo-grid-card img,
+#admin-view .leader-card img,
+#client-view img.live-today-poster-img,
+#client-view .photo-grid-card img,
+#client-frames-container img,
+#shared-photos-grid img,
+#photo-lightbox-img,
+img.studio-brand-logo,
+.osca-protected-media {
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-user-drag: none !important;
+  pointer-events: none !important;
+}
+
+#admin-view .photo-grid-card,
+#admin-view .leader-card,
+#client-view .osca-frame-card,
+#client-view .osca-poster-tile,
+#client-view .photo-grid-card,
+#shared-photos-grid .photo-grid-card,
+#studio-editor-canvas {
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-user-drag: none !important;
+}
+
+.osca-media-shield {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  background: transparent;
+  pointer-events: auto;
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-user-drag: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
