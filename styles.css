@@ -411,12 +411,15 @@ textarea:focus-visible {
   transform: scale(1.1);
 }
 
-html.admin-route-blocked #admin-login-form-wrap {
+html.admin-route-blocked #admin-login-form-wrap,
+html.admin-route-blocked #admin-lock-card-header,
+html.admin-route-blocked #admin-device-lock-banner {
   display: none !important;
 }
 
 html.admin-route-blocked #admin-tamper-alert {
   display: block !important;
+  margin-bottom: 0 !important;
 }
 
 html.is-pwa-installed .hide-when-installed {

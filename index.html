@@ -18,7 +18,7 @@
     <title>OSCA INDIA — Political Social Media Manager &amp; Studio</title>
 
     <!-- PWA App Manifest & Direct Official OSCA INDIA Icons -->
-    <link rel="manifest" href="manifest.webmanifest?v=3.34" />
+    <link rel="manifest" href="manifest.webmanifest?v=3.35" />
     <link
       rel="icon"
       type="image/png"
@@ -42,10 +42,10 @@
     />
 
     <!-- Instant Route Guard: Prevents Admin Panel Flash on Leader Links -->
-    <script src="route-guard.js?v=3.34" charset="UTF-8"></script>
+    <script src="route-guard.js?v=3.35" charset="UTF-8"></script>
 
     <!-- Custom Styles & Animations -->
-    <link rel="stylesheet" href="styles.css?v=3.34" />
+    <link rel="stylesheet" href="styles.css?v=3.35" />
 
     <!-- Preconnect / DNS Prefetch for faster page reload -->
     <link rel="preconnect" href="https://cdn.tailwindcss.com" />
@@ -315,7 +315,8 @@
                 Upload from Phone or Laptop — everything merges and syncs
                 automatically to Google Drive (<strong class="text-white"
                   >IndiaStudio_Osca_Vault_V5</strong
-                >) — organized subfolders for posters/PNGs/bills, upload-only isolation &amp; duplicate-free saving.
+                >) — organized subfolders for posters/PNGs/bills, upload-only
+                isolation &amp; duplicate-free saving.
               </p>
             </div>
           </div>
@@ -334,7 +335,9 @@
               class="mb-2.5 rounded-xl bg-slate-900/90 border border-emerald-500/35 px-3 py-2 flex items-center justify-between gap-2"
             >
               <div class="flex items-center gap-2 min-w-0">
-                <i class="fa-solid fa-lock text-emerald-400 text-xs shrink-0"></i>
+                <i
+                  class="fa-solid fa-lock text-emerald-400 text-xs shrink-0"
+                ></i>
                 <span
                   id="gdrive-vault-mode-label"
                   class="text-xs font-semibold text-emerald-200 truncate"
@@ -362,7 +365,10 @@
                   title="Show / Hide typed URL"
                   class="absolute right-2.5 w-7 h-7 rounded-lg text-slate-400 hover:text-cyan-300 flex items-center justify-center transition"
                 >
-                  <i id="gdrive-url-eye-icon" class="fa-regular fa-eye text-xs"></i>
+                  <i
+                    id="gdrive-url-eye-icon"
+                    class="fa-regular fa-eye text-xs"
+                  ></i>
                 </button>
               </div>
               <button
@@ -435,9 +441,16 @@
                   >Google Drive Cloud Sync Update (IndiaStudio Vault v5)</span
                 >
               </p>
-              <p id="gdrive-version-alert-msg" class="text-[11px] text-amber-100/90 leading-relaxed">
-                आपका लाइव Google Apps Script पुराना है या दूसरी साइट के फोल्डर से जुड़ा है। इस साइट के लिए नया व डुप्लीकेट-फ्री Google Drive फोल्डर (<strong class="text-white">IndiaStudio_Osca_Vault_V5</strong>) और केवल आपके अपलोड किए पोस्टर/PNG/Address सिंक चालू करने के लिए नीचे
-                <strong>Copy Script Code (v5)</strong> दबाएं &rarr;
+              <p
+                id="gdrive-version-alert-msg"
+                class="text-[11px] text-amber-100/90 leading-relaxed"
+              >
+                आपका लाइव Google Apps Script पुराना है या दूसरी साइट के फोल्डर
+                से जुड़ा है। इस साइट के लिए नया व डुप्लीकेट-फ्री Google Drive
+                फोल्डर (<strong class="text-white"
+                  >IndiaStudio_Osca_Vault_V5</strong
+                >) और केवल आपके अपलोड किए पोस्टर/PNG/Address सिंक चालू करने के
+                लिए नीचे <strong>Copy Script Code (v5)</strong> दबाएं &rarr;
                 <strong>script.google.com</strong> पर पेस्ट करके
                 <strong
                   >Deploy &rarr; Manage deployments &rarr; Edit &rarr; New
@@ -2291,7 +2304,8 @@ function doGet(e) {
   } catch (err) {
     return jsonOut({ siteId: IS_SITE_ID, initialized: true, apiVersion: INDIASTUDIO_API_VERSION, postersByDate: {}, leaders: [], deletedAssetIds: [], deletedLeaderIds: [], purgedLeaderIds: [] });
   }
-}</textarea>
+}</textarea
+            >
           </div>
         </div>
       </div>
@@ -3237,7 +3251,10 @@ function doGet(e) {
             class="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-emerald-400 opacity-85"
           ></div>
 
-          <div class="flex flex-col items-center text-center mb-5">
+          <div
+            id="admin-lock-card-header"
+            class="flex flex-col items-center text-center mb-5"
+          >
             <!-- Animated Concentric Security Shield Emblem -->
             <div class="relative mb-3.5 flex items-center justify-center">
               <span
@@ -3274,33 +3291,29 @@ function doGet(e) {
 
           <div
             id="admin-tamper-alert"
-            class="hidden rounded-2xl bg-red-950/75 border border-red-500/60 p-4 text-center space-y-3 mb-4"
+            class="hidden rounded-2xl bg-red-950/75 border border-red-500/60 p-5 text-center space-y-3 mb-4"
           >
             <div
-              class="w-10 h-10 mx-auto rounded-full bg-red-500/20 text-red-400 flex items-center justify-center text-lg"
+              class="w-12 h-12 mx-auto rounded-full bg-red-500/20 border border-red-400/35 text-red-400 flex items-center justify-center text-xl"
             >
-              <i class="fa-solid fa-ban"></i>
+              <i class="fa-solid fa-shield-halved"></i>
             </div>
             <p
               class="text-xs font-extrabold uppercase tracking-wider text-red-300"
             >
-              Security Alert: Modified / Unauthorized Admin Link
+              Private Portal • Encrypted Access Link Required
             </p>
             <p
               id="admin-tamper-reason"
               class="text-xs text-red-100/90 leading-relaxed"
             >
-              Link me badlaav ya unknown parameter detect hua hai. Admin Panel
-              access is link par completely block hai.
+              यह पोर्टल सुरक्षित है। बिना अधिकृत एन्क्रिप्टेड लिंक के या URL
+              एडिट करने पर एक्सेस पूरी तरह ब्लॉक है।
             </p>
-            <button
-              type="button"
-              onclick="openVerifiedRootAdminUrl()"
-              class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-red-400/40 text-red-200 text-xs font-bold transition"
-            >
-              <i class="fa-solid fa-rotate-left mr-1"></i> Return to Official
-              Admin URL
-            </button>
+            <p class="text-[11px] text-slate-400">
+              केवल अधिकृत पर्सनल एन्क्रिप्टेड लिंक के माध्यम से ही यह वेबसाइट
+              खुल सकती है।
+            </p>
           </div>
 
           <div
@@ -4078,7 +4091,10 @@ function doGet(e) {
               class="pointer-events-none absolute inset-x-0 top-0 h-[3px] osca-tricolor-bar"
             ></div>
 
-            <div class="flex flex-col items-center text-center mb-5">
+            <div
+              id="admin-lock-card-header"
+              class="flex flex-col items-center text-center mb-5"
+            >
               <!-- Animated Concentric Security Lock Ring -->
               <div class="relative mb-3.5 flex items-center justify-center">
                 <span
@@ -4942,7 +4958,8 @@ function doGet(e) {
               <li class="flex items-start gap-2">
                 <i class="fa-solid fa-check text-cyan-400 mt-0.5"></i>
                 <span
-                  >Permanent Daily Poster Portal (indiastudio.oscaindia.com)</span
+                  >Permanent Daily Poster Portal
+                  (indiastudio.oscaindia.com)</span
                 >
               </li>
             </ul>
@@ -8316,28 +8333,49 @@ function doGet(e) {
               </div>
 
               <!-- Toggle 4: Strict Admin URL Tamper Guard -->
-              <label
-                class="py-2.5 flex items-center justify-between gap-3 cursor-pointer"
-              >
-                <div class="min-w-0">
-                  <p class="text-xs font-bold text-slate-100">
-                    Strict Admin URL Tamper Block (?a=)
-                  </p>
-                  <p class="text-[11px] text-slate-400">
-                    Permanently blocks Admin login if unknown parameters, path
-                    changes, or altered ?a= signature appear.
-                  </p>
+              <div class="py-2.5 space-y-2.5">
+                <label
+                  class="flex items-center justify-between gap-3 cursor-pointer"
+                >
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold text-slate-100">
+                      Require Encrypted Admin Link (?a=) &amp; Block Bare URL /
+                      Edits
+                    </p>
+                    <p class="text-[11px] text-slate-400">
+                      Blocks bare main domain (/) &amp; any edited URL — Admin
+                      Vault opens ONLY with a valid encrypted ?a= link.
+                    </p>
+                  </div>
+                  <input
+                    id="adm-tog-url-guard"
+                    type="checkbox"
+                    checked
+                    class="sr-only peer"
+                  />
+                  <div
+                    class="w-11 h-6 bg-slate-700 peer-checked:bg-emerald-500 rounded-full relative transition shrink-0 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"
+                  ></div>
+                </label>
+                <div class="flex flex-wrap items-center gap-2 pl-1">
+                  <button
+                    type="button"
+                    onclick="copySecuredAdminLink()"
+                    class="app-tap px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-[11px] font-bold transition flex items-center gap-1.5"
+                  >
+                    <i class="fa-solid fa-copy"></i>
+                    <span>Copy Encrypted Admin Link (?a=)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="rotateAdminLinkSecret()"
+                    class="app-tap px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-[11px] font-bold transition flex items-center gap-1.5"
+                  >
+                    <i class="fa-solid fa-arrows-rotate"></i>
+                    <span>Generate New Link (Invalidate Old)</span>
+                  </button>
                 </div>
-                <input
-                  id="adm-tog-url-guard"
-                  type="checkbox"
-                  checked
-                  class="sr-only peer"
-                />
-                <div
-                  class="w-11 h-6 bg-slate-700 peer-checked:bg-emerald-500 rounded-full relative transition shrink-0 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"
-                ></div>
-              </label>
+              </div>
 
               <!-- Toggle 5: Media Anti-Download / Long-Press / Right-Click Shield -->
               <label
@@ -8428,6 +8466,6 @@ function doGet(e) {
     <!-- =====================================================================
        APPLICATION JAVASCRIPT (Consolidated <500KB single bundle)
   ====================================================================== -->
-    <script src="app.js?v=3.34" charset="UTF-8"></script>
+    <script src="app.js?v=3.35" charset="UTF-8"></script>
   </body>
 </html>

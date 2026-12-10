@@ -35,18 +35,32 @@
       }
     }
   });
+  var isStandalonePwa = false;
   try {
     if (
       (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
-      window.navigator.standalone === true ||
-      localStorage.getItem("osca_pwa_installed_v1") === "1"
+      window.navigator.standalone === true
     ) {
+      isStandalonePwa = true;
+    }
+    if (isStandalonePwa || localStorage.getItem("osca_pwa_installed_v1") === "1") {
       docEl.classList.add("is-pwa-installed");
     }
   } catch (_) {}
   var params = new URLSearchParams(window.location.search);
   var hash = window.location.hash || "";
   var pName = window.location.pathname || "/";
+  if (isStandalonePwa && !window.location.search && !hash) {
+    try {
+      var lastCliTok = String(localStorage.getItem("osca_client_last_token_v1") || "").trim();
+      if (/^(?:4[A-Za-z0-9_-]{14}|3[A-Za-z0-9_-]{22}|E2[A-Za-z0-9_-]{24,128})$/.test(lastCliTok)) {
+        var uPwa = new URL(window.location.href);
+        uPwa.searchParams.set("l", lastCliTok);
+        window.history.replaceState({}, "", uPwa.toString());
+        params = new URLSearchParams(window.location.search);
+      }
+    } catch (_) {}
+  }
   if (params.get("share")) {
     docEl.classList.remove("admin-locked", "admin-route-blocked");
     docEl.classList.add("is-client-link", "is-share-link");
@@ -60,24 +74,29 @@
   docEl.classList.add("admin-locked");
   var allowedKeys = { view: true, gdrive: true, g: true, a: true };
   var tampered = false;
+  var aVal = String(params.get("a") || "").trim();
   if (!/^\/(?:index\.html)?$/i.test(pName) || hash.length > 0) tampered = true;
-  params.forEach(function (val, key) {
-    if (!allowedKeys[key]) tampered = true;
-    else if (key === "view" && val !== "leaders") tampered = true;
-    else if (key === "gdrive" && !/^(?:https:\/\/script\.google\.com\/(?:a\/[^\/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec|http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/[^\s]*)$/i.test(val)) tampered = true;
-    else if (key === "g" && !/^[A-Za-z0-9_-]{20,512}$/.test(val)) tampered = true;
-    else if (key === "a" && !/^A1[A-Za-z0-9_-]{24,64}$/.test(val)) tampered = true;
-  });
+  if (!aVal) {
+    tampered = true;
+  } else {
+    params.forEach(function (val, key) {
+      if (!allowedKeys[key]) tampered = true;
+      else if (key === "view" && val !== "leaders") tampered = true;
+      else if (key === "gdrive" && !/^(?:https:\/\/script\.google\.com\/(?:a\/[^\/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec|http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/[^\s]*)$/i.test(val)) tampered = true;
+      else if (key === "g" && !/^[A-Za-z0-9_-]{20,512}$/.test(val)) tampered = true;
+      else if (key === "a" && !/^(?:A5[A-Za-z0-9_-]{14}|A1[A-Za-z0-9_-]{24,64})$/.test(val)) tampered = true;
+    });
+  }
   var activeLockUntil = 0;
   try {
-    var rawGuard = localStorage.getItem("osca_admin_sec_v2") || "";
+    var rawGuard = localStorage.getItem("indstudio_admin_sec_v5") || localStorage.getItem("osca_admin_sec_v2") || "";
     if (rawGuard) {
       var pg = JSON.parse(rawGuard);
       if (pg && Number(pg.lockUntil) > Date.now()) activeLockUntil = Number(pg.lockUntil);
     }
   } catch (_) {}
   if (!activeLockUntil && document.cookie) {
-    var cm = document.cookie.match(/(?:^|;\s*)osca_adm_lk=([^;]+)/);
+    var cm = document.cookie.match(/(?:^|;\s*)(?:indstudio_adm_lk|osca_adm_lk)=([^;]+)/);
     if (cm) {
       try {
         var cp = JSON.parse(decodeURIComponent(cm[1]));
