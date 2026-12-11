@@ -19,13 +19,17 @@
 
     <!-- Early Network Warmup for Parallel Fast Load -->
     <link rel="preconnect" href="https://script.google.com" crossorigin />
-    <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
+    <link
+      rel="preconnect"
+      href="https://script.googleusercontent.com"
+      crossorigin
+    />
     <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin />
     <link rel="dns-prefetch" href="https://script.google.com" />
     <link rel="dns-prefetch" href="https://script.googleusercontent.com" />
 
     <!-- PWA App Manifest & Direct Official OSCA INDIA Icons -->
-    <link rel="manifest" href="manifest.webmanifest?v=3.39" />
+    <link rel="manifest" href="manifest.webmanifest?v=3.40" />
     <link
       rel="icon"
       type="image/png"
@@ -49,14 +53,14 @@
     />
 
     <!-- Instant Route Guard + Early Prefetch: Zero Admin Flash & Sub-2s Leader Load -->
-    <script src="route-guard.js?v=3.39" charset="UTF-8"></script>
+    <script src="route-guard.js?v=3.40" charset="UTF-8"></script>
 
     <!-- Parallel Preload of Core Bundle & Styles -->
-    <link rel="preload" href="styles.css?v=3.39" as="style" />
-    <link rel="preload" href="app.js?v=3.39" as="script" />
+    <link rel="preload" href="styles.css?v=3.40" as="style" />
+    <link rel="preload" href="app.js?v=3.40" as="script" />
 
     <!-- Custom Styles & Animations -->
-    <link rel="stylesheet" href="styles.css?v=3.39" />
+    <link rel="stylesheet" href="styles.css?v=3.40" />
 
     <!-- Preconnect / DNS Prefetch for CDN Assets -->
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
@@ -75,13 +79,13 @@
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700;800&display=swap"
       rel="stylesheet"
       media="print"
-      onload="this.media='all'"
+      onload="this.media = 'all'"
     />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
       media="print"
-      onload="this.media='all'"
+      onload="this.media = 'all'"
     />
     <noscript>
       <link
@@ -380,7 +384,8 @@
                   onclick="focusGDriveUrlChanger()"
                   class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 border border-sky-400/40 transition flex items-center gap-1"
                 >
-                  <i class="fa-solid fa-pen-to-square text-[10px]"></i> Change Drive URL
+                  <i class="fa-solid fa-pen-to-square text-[10px]"></i> Change
+                  Drive URL
                 </button>
               </div>
             </div>
@@ -412,7 +417,8 @@
                 onclick="saveGDriveUrl()"
                 class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold transition shrink-0"
               >
-                <i class="fa-solid fa-arrows-rotate mr-1.5"></i> Change &amp; Save URL
+                <i class="fa-solid fa-arrows-rotate mr-1.5"></i> Change &amp;
+                Save URL
               </button>
               <button
                 id="gdrive-reset-default-btn"
@@ -420,7 +426,8 @@
                 onclick="resetToDefaultGDriveUrl()"
                 class="hidden px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold transition shrink-0"
               >
-                <i class="fa-solid fa-rotate-left mr-1.5"></i> Reset Built-in URL
+                <i class="fa-solid fa-rotate-left mr-1.5"></i> Reset Built-in
+                URL
               </button>
               <button
                 type="button"
@@ -447,7 +454,10 @@
                 <p id="gdrive-status-text" class="text-xs text-slate-400">
                   Status: Connected (Encrypted Vault Active)
                 </p>
-                <p id="gdrive-cross-device-note" class="hidden text-[11px] text-cyan-300/85"></p>
+                <p
+                  id="gdrive-cross-device-note"
+                  class="hidden text-[11px] text-cyan-300/85"
+                ></p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <button
@@ -8627,6 +8637,6 @@ function doGet(e) {
     <!-- =====================================================================
        APPLICATION JAVASCRIPT (Consolidated <500KB single bundle)
   ====================================================================== -->
-    <script src="app.js?v=3.39" charset="UTF-8"></script>
+    <script src="app.js?v=3.40" charset="UTF-8"></script>
   </body>
 </html>

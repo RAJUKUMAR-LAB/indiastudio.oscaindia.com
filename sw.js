@@ -1,27 +1,42 @@
-const OSCA_SW_CACHE = "osca-indiastudio-app-v42";
+const OSCA_SW_CACHE = "osca-indiastudio-app-v43";
 const OSCA_CORE_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=3.39",
-  "./app.js?v=3.39",
-  "./route-guard.js?v=3.39",
+  "./styles.css?v=3.40",
+  "./app.js?v=3.40",
+  "./route-guard.js?v=3.40",
   "./tailwind-config.js",
   "./manifest.webmanifest",
-  "./manifest.webmanifest?v=3.39"
+  "./manifest.webmanifest?v=3.40",
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(OSCA_SW_CACHE).then((cache) => cache.addAll(OSCA_CORE_ASSETS)).catch(() => {})
+    caches
+      .open(OSCA_SW_CACHE)
+      .then((cache) =>
+        Promise.all(
+          OSCA_CORE_ASSETS.map((u) =>
+            fetch(u, { cache: "no-store" })
+              .then((res) => (res && res.ok ? cache.put(u, res) : null))
+              .catch(() => {}),
+          ),
+        ),
+      )
+      .catch(() => {}),
   );
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== OSCA_SW_CACHE).map((k) => caches.delete(k)))
-    )
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys.filter((k) => k !== OSCA_SW_CACHE).map((k) => caches.delete(k)),
+        ),
+      ),
   );
   self.clients.claim();
 });
@@ -53,17 +68,25 @@ self.addEventListener("fetch", (event) => {
   const isSameOrigin = url.origin === self.location.origin;
 
   if (req.mode === "navigate" || isSameOrigin) {
-    // Network-first so code updates arrive immediately while still working offline
+    // Bypass GitHub Pages 10-min HTTP cache (max-age=600) so updates apply immediately
     event.respondWith(
-      fetch(req)
+      fetch(req.url, {
+        cache: "no-store",
+        credentials: req.credentials || "same-origin",
+      })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(OSCA_SW_CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+            caches
+              .open(OSCA_SW_CACHE)
+              .then((cache) => cache.put(req, copy))
+              .catch(() => {});
           }
           return res;
         })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match("./index.html")))
+        .catch(() =>
+          caches.match(req).then((hit) => hit || caches.match("./index.html")),
+        ),
     );
     return;
   }
@@ -75,12 +98,15 @@ self.addEventListener("fetch", (event) => {
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(OSCA_SW_CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+            caches
+              .open(OSCA_SW_CACHE)
+              .then((cache) => cache.put(req, copy))
+              .catch(() => {});
           }
           return res;
         })
         .catch(() => cached);
       return cached || netPromise;
-    })
+    }),
   );
 });

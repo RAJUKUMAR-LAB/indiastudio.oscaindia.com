@@ -2567,6 +2567,7 @@ if (copy.bill && copy.bill.id && delSet.has(copy.bill.id)) { copy.bill = null;
 } else if (copy.bill && copy.bill.isLocalAsset && !copy.bill.dataUrl) { copy.bill = canRecoverFromDrive && copy.bill.id ? { ...copy.bill, isLocalAsset: undefined, isAssetRef: true }
 : null;
 }
+if (copy.customShareLink) { copy.customShareLink = normalizeCompactLeaderShareUrl(copy.customShareLink, copy.id); }
 return normalizeLeaderDateMaps(copy);
 });
 }
@@ -2692,6 +2693,7 @@ copy.pngsByDate = idbPngDates;
 if (copy.namesByDate && typeof copy.namesByDate === "object") { copy.namesByDate = sanitizeNamesByDateMap(copy.namesByDate, true);
 } else { copy.namesByDate = {};
 }
+if (copy.customShareLink) { copy.customShareLink = normalizeCompactLeaderShareUrl(copy.customShareLink, copy.id); }
 return normalizeLeaderDateMaps(copy);
 });
 if (Array.isArray(stateReq.result.deletedAssetIds)) { appState.deletedAssetIds = stateReq.result.deletedAssetIds.slice(-1500);
@@ -7473,7 +7475,8 @@ handleBottomSearch("");
 function getBasePortalUrl() { const loc = window.location;
 if (loc.protocol === "http:" || loc.protocol === "https:") { if (loc.hostname && (loc.hostname.includes("netlify.app") || loc.hostname.includes("oscaindia.com"))
 ) {
-return `${loc.origin}${loc.pathname}`;
+const cleanPath = String(loc.pathname || "/").replace(/\/index\.html$/i, "/") || "/";
+return `${loc.origin}${cleanPath}`;
 }
 }
 return `${PUBLIC_PORTAL_ORIGIN}/`;
@@ -10475,15 +10478,6 @@ subEl.textContent = `${posters.length} poster(s) from ${formatDisplayDate(dateSt
 if (waBtn) {
 const hiCountText = `${posters.length} पोस्टर`;
 const waText = encodeURIComponent(
-`${shareTitle}\nदेखें और डाउनलोड करें (${hiCountText}):\n${shareUrl}`,
-);
-waBtn.href = `https://wa.me/?text=${waText}`;
-}
-const modal = document.getElementById("photo-share-modal");
-if (modal) { modal.classList.remove("hidden");
-modal.classList.add("flex");
-}
-showToast(
 `Created secure share link for ${shareItems.length} selected poster(s)!`,
 "success",);
 }
@@ -13516,7 +13510,7 @@ document.addEventListener("keydown", (e) => { if (!studioState) return;
 });
 window.addEventListener("DOMContentLoaded", async () => { window.__oscaStartupDone = false;
 try {
-if ("serviceWorker" in navigator && window.location.protocol !== "file:") { navigator.serviceWorker.register("./sw.js").catch(() => {});
+if ("serviceWorker" in navigator && window.location.protocol !== "file:") { navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then((reg) => { try { reg.update(); } catch (_) {} }).catch(() => {});
 }
 syncDownloadQualityControlsUI();
 syncClientPwaInstallUi();
