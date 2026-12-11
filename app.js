@@ -7495,34 +7495,45 @@ return true;
 } catch (_) { return false;
 }
 }
-function buildDefaultLeaderLink(leaderId) { const url = new URL(getBasePortalUrl());
+function normalizeCompactLeaderShareUrl(rawUrl, leaderId = "") {
+  const s = String(rawUrl || "").trim();
+  if (!s || isLegacyPlainLeaderUrl(s)) return "";
+  try {
+    const baseOrigin = new URL(getBasePortalUrl()).origin;
+    const cu = new URL(s, getBasePortalUrl());
+    if (cu.origin === baseOrigin) {
+      cu.searchParams.delete("g");
+      cu.searchParams.delete("gdrive");
+      cu.searchParams.delete("a");
+      const lp = String(cu.searchParams.get("l") || cu.searchParams.get("leader") || "").trim();
+      if (!lp || !/^4[A-Za-z0-9_-]{14}$/.test(lp)) return "";
+      const out = new URL(getBasePortalUrl());
+      out.search = "";
+      out.hash = "";
+      out.searchParams.set("l", lp);
+      return out.toString();
+    }
+    return s;
+  } catch (_) {
+    return "";
+  }
+}
+function buildDefaultLeaderLink(leaderId) {
+const url = new URL(getBasePortalUrl());
 url.search = "";
 url.hash = "";
 const leader = appState.leaders.find((l) => l.id === leaderId);
 const encToken = leader ? encryptLeaderLinkToken(leader) : "";
-if (encToken) { url.searchParams.set("l", encToken);
-}
-if (__oscaDriveVault.isConnected() && !__oscaDriveVault.isUsingDefault() && !__oscaDriveVault.isCloudRedirectSynced()) {
-const encG = __oscaDriveVault.exportEncryptedQueryParam();
-if (encG) url.searchParams.set("g", encG);
-}
+if (encToken) { url.searchParams.set("l", encToken); }
 return url.toString();
 }
 function getPermanentLeaderLink(leaderId) {
   const leader = appState.leaders.find((l) => l.id === leaderId);
   const custom = (leader && leader.customShareLink) ? leader.customShareLink.trim() : "";
-  if (custom && !isLegacyPlainLeaderUrl(custom)) {
-    try {
-      const cu = new URL(custom, getBasePortalUrl());
-      if (cu.origin === new URL(getBasePortalUrl()).origin) {
-        if (__oscaDriveVault.isUsingDefault() && cu.searchParams.has("g")) {
-          cu.searchParams.delete("g");
-          cu.searchParams.delete("gdrive");
-          return cu.toString();
-        }
-        return cu.toString();
-      }
-    } catch (_) {}
+  if (custom) {
+    const clean = normalizeCompactLeaderShareUrl(custom, leaderId);
+    if (clean) return clean;
+    if (leader.customShareLink) leader.customShareLink = "";
   }
   return buildDefaultLeaderLink(leaderId);
 }
@@ -7637,6 +7648,7 @@ if (isMobileDevice) { webBtn.removeAttribute("target");
 }
 }
 function openShareModal(leaderId, options = {}) { refreshLiveDateIfChanged();
+retryPendingCloudOverrideSync();
 const leader = appState.leaders.find((l) => l.id === leaderId);
 if (!leader) return;
 if (isLeaderMarkedDeleted(leader)) {
@@ -7781,10 +7793,14 @@ showToast(`Portal Password: ${pw}`, "info");
 function onShareLinkEdited(newVal) { if (!activeShareLeaderId) return;
 const leader = appState.leaders.find((l) => l.id === activeShareLeaderId);
 if (!leader) return;
-leader.customShareLink = String(newVal || "").trim();
+const rawTyped = String(newVal || "").trim();
+const defaultEncLink = buildDefaultLeaderLink(leader.id);
+const cleanVal = normalizeCompactLeaderShareUrl(rawTyped, leader.id);
+leader.customShareLink = (cleanVal && cleanVal !== defaultEncLink) ? cleanVal : "";
+const effective = leader.customShareLink || defaultEncLink;
 saveStateToDB();
-const syncedMsg = syncShareMessageLinkLine(leader, leader.customShareLink);
-updateShareWhatsAppHref(leader, leader.customShareLink, syncedMsg);
+const syncedMsg = syncShareMessageLinkLine(leader, effective);
+updateShareWhatsAppHref(leader, effective, syncedMsg);
 }
 function onShareMessageEdited(newMsg) { if (!activeShareLeaderId) return;
 const leader = appState.leaders.find((l) => l.id === activeShareLeaderId);
@@ -7831,14 +7847,16 @@ if (val && isLegacyPlainLeaderUrl(val)) { showToast("Plain ?leader=name/id links
 input.value = defaultEncLink;
 return;
 }
-leader.customShareLink = val === defaultEncLink ? "" : val;
+const cleanLink = val ? normalizeCompactLeaderShareUrl(val, leader.id) : "";
+leader.customShareLink = (cleanLink && cleanLink !== defaultEncLink) ? cleanLink : "";
+if (val && !cleanLink) input.value = defaultEncLink;
 leader.updatedAt = Date.now();
 saveStateToDB();
 const effective = leader.customShareLink || defaultEncLink;
 const syncedMsg = syncShareMessageLinkLine(leader, effective);
 updateShareWhatsAppHref(leader, effective, syncedMsg);
 if (__oscaDriveVault.isConnected()) syncNowToCloud(true);
-showToast("Share link saved!", "success");
+showToast("Short encrypted link saved!", "success");
 }
 function resetCustomShareLink() { if (!activeShareLeaderId) return;
 const leader = appState.leaders.find((l) => l.id === activeShareLeaderId);
@@ -7883,10 +7901,12 @@ function copyShareLink() { const input = document.getElementById("share-link-inp
 if (activeShareLeaderId) { const leader = appState.leaders.find((l) => l.id === activeShareLeaderId);
 if (leader) { const typedVal = String(input.value || "").trim();
 const defaultLink = buildDefaultLeaderLink(leader.id);
-if (typedVal && !isLegacyPlainLeaderUrl(typedVal)) { leader.customShareLink = typedVal === defaultLink ? "" : typedVal;
+const cleanTyped = typedVal ? normalizeCompactLeaderShareUrl(typedVal, leader.id) : "";
+if (typedVal && !isLegacyPlainLeaderUrl(typedVal)) { leader.customShareLink = (cleanTyped && cleanTyped !== defaultLink) ? cleanTyped : "";
 saveStateToDB();
 }
 const effective = leader.customShareLink || defaultLink;
+if (input.value !== effective) input.value = effective;
 const syncedMsg = syncShareMessageLinkLine(leader, effective);
 updateShareWhatsAppHref(leader, effective, syncedMsg);
 }
@@ -8436,6 +8456,24 @@ remoteApiVersion = 1;
 try { localStorage.removeItem(GDRIVE_SITE_ID_LS_KEY); } catch (_) {}
 try { localStorage.removeItem(GDRIVE_API_VER_LS_KEY); } catch (_) {}
 if (pingRes && typeof pingRes === "object") recordRemoteServerMeta(pingRes);
+}
+let _lastOverrideRetryAt = 0;
+function retryPendingCloudOverrideSync() {
+if (typeof isAdminUnlocked !== "function" || !isAdminUnlocked()) return;
+if (!__oscaDriveVault.isConnected() || __oscaDriveVault.isUsingDefault() || __oscaDriveVault.isCloudRedirectSynced()) return;
+const now = Date.now();
+if (now - _lastOverrideRetryAt < 30000) return;
+_lastOverrideRetryAt = now;
+const tok = __oscaDriveVault.exportEncryptedQueryParam();
+const fp = __oscaDriveVault.getKeyFingerprint();
+if (!tok) return;
+publishCloudEndpointOverride("set", tok, fp, now).then((ok) => {
+if (ok) {
+__oscaDriveVault.setCloudRedirectSynced(true);
+try { updateGDriveStatus(); } catch (_) {}
+setTimeout(() => { try { saveStateToDB(); } catch (_) {} }, 30);
+}
+}).catch(() => {});
 }
 async function postEndpointOverridePayload(targetPoster, payload) {
 try {
@@ -8993,6 +9031,7 @@ setSyncPillVisible(true, "Syncing to Drive...");
 const progressEl = document.getElementById("sync-progress-text");
 let needsBackgroundPull = false;
 try { await saveStateToDB();
+retryPendingCloudOverrideSync();
 // Fast metadata-only pull FIRST so remoteApiVersion & existing Drive deletions/items are known before compacting payload
 const remoteState = await __oscaDriveVault.fetchJson(
 `?action=getState&metaOnly=1&t=${Date.now()}`,
@@ -10143,9 +10182,12 @@ const chosenPasswordHash = localIsNewer
 const chosenBillMeta = localIsNewer
 ? (prev.updatedAt > 0 ? (prev.billMeta || null) : (prev.billMeta || item.billMeta || null))
 : (remoteActiveUpdate > 0 ? (item.billMeta || null) : (item.billMeta || prev.billMeta || null));
-const chosenLink = localIsNewer
+const chosenLink = normalizeCompactLeaderShareUrl(
+localIsNewer
 ? (prev.customShareLink || "")
-: (item.customShareLink || prev.customShareLink || "");
+: (item.customShareLink || prev.customShareLink || ""),
+String(item.number),
+);
 const chosenShareSecret = localIsNewer
 ? prev.shareSecret || item.shareSecret || ""
 : item.shareSecret || prev.shareSecret || "";
@@ -10379,7 +10421,7 @@ function buildSelectedPhotoShareUrl(shareId) { const baseUrl = getBasePortalUrl(
 const u = new URL(baseUrl);
 u.search = "";
 u.searchParams.set("share", shareId);
-if (__oscaDriveVault.isConnected() && !__oscaDriveVault.isUsingDefault()) {
+if (__oscaDriveVault.isConnected() && !__oscaDriveVault.isUsingDefault() && !__oscaDriveVault.isCloudRedirectSynced()) {
 const encG = __oscaDriveVault.exportEncryptedQueryParam();
 if (encG) u.searchParams.set("g", encG);
 }
