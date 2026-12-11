@@ -1618,6 +1618,8 @@ return "";
 }
 
 let _mode = "default";
+let _userChosen = false;
+let _cloudRedirectSynced = false;
 let _customEnc = "";
 let _fp = BUILTIN_REV.slice(0, 8).toUpperCase();
 let _updatedAt = 0;
@@ -1629,6 +1631,8 @@ localStorage.removeItem(LEGACY_LS_KEY);
 const rec = {
 _v: 2,
 mode: _mode,
+userChosen: _userChosen,
+cloudRedirect: _cloudRedirectSynced,
 defaultRev: BUILTIN_REV,
 enc: _mode === "custom" ? _customEnc : "",
 fp: _fp,
@@ -1642,6 +1646,8 @@ function applyBuiltInDefault(persist = true) {
 const defUrl = resolveBuiltInEndpoint();
 if (!defUrl) return false;
 _mode = "default";
+_userChosen = false;
+_cloudRedirectSynced = false;
 _customEnc = "";
 _fp = sha256Hex(defUrl).slice(0, 8).toUpperCase();
 _updatedAt = Date.now();
@@ -1649,7 +1655,7 @@ if (persist) persistToLocalStorage();
 return true;
 }
 
-function applyCustomUrlInternal(rawUrl, persist = true) {
+function applyCustomUrlInternal(rawUrl, persist = true, opts = {}) {
 const clean = normalizeEndpointUrl(rawUrl);
 if (!clean) return false;
 if (constantTimeEqual(sha256Hex(clean), BUILTIN_SHA256)) {
@@ -1658,9 +1664,11 @@ return applyBuiltInDefault(persist);
 const tok = encryptEndpointToken(clean);
 if (!tok) return false;
 _mode = "custom";
+if (opts && opts.userChosen !== undefined) _userChosen = Boolean(opts.userChosen);
+if (opts && opts.cloudRedirect !== undefined) _cloudRedirectSynced = Boolean(opts.cloudRedirect);
 _customEnc = tok;
 _fp = sha256Hex(clean).slice(0, 8).toUpperCase();
-_updatedAt = Date.now();
+_updatedAt = (opts && Number(opts.updatedAt)) || Date.now();
 if (persist) persistToLocalStorage();
 return true;
 }
@@ -1676,11 +1684,13 @@ const parsed = JSON.parse(raw);
 if (parsed && typeof parsed === "object") {
 if (parsed.mode === "custom" && parsed.enc) {
 const dec = decryptEndpointToken(parsed.enc);
-if (dec && !isRetiredEndpointHash(sha256Hex(dec))) {
+if (dec && (parsed.userChosen === true || !isRetiredEndpointHash(sha256Hex(dec)))) {
 if (constantTimeEqual(sha256Hex(dec), BUILTIN_SHA256)) {
 return applyBuiltInDefault(true);
 }
 _mode = "custom";
+_userChosen = Boolean(parsed.userChosen);
+_cloudRedirectSynced = Boolean(parsed.cloudRedirect);
 _customEnc = String(parsed.enc);
 _fp = sha256Hex(dec).slice(0, 8).toUpperCase();
 _updatedAt = Number(parsed.updatedAt) || Date.now();
@@ -1713,6 +1723,19 @@ return Boolean(getActiveEndpoint());
 isUsingDefault() {
 return _mode !== "custom" || !_customEnc;
 },
+isUserChosen() {
+return Boolean(_userChosen && _mode === "custom" && _customEnc);
+},
+isCloudRedirectSynced() {
+return Boolean(_cloudRedirectSynced && _mode === "custom" && _customEnc);
+},
+setCloudRedirectSynced(val) {
+_cloudRedirectSynced = Boolean(val);
+persistToLocalStorage();
+},
+getBuiltInKeyFingerprint() {
+return BUILTIN_REV.slice(0, 8).toUpperCase();
+},
 getMode() {
 return _mode;
 },
@@ -1729,8 +1752,9 @@ return isValidEndpointUrl(rawUrl);
 isValidToken(rawTok) {
 return Boolean(decryptEndpointToken(rawTok));
 },
-setCustomUrl(rawUrl) {
-const ok = applyCustomUrlInternal(rawUrl, true);
+setCustomUrl(rawUrl, opts = {}) {
+const nextOpts = { userChosen: true, ...(opts || {}) };
+const ok = applyCustomUrlInternal(rawUrl, true, nextOpts);
 if (ok) _adoptedFromUrl = true;
 return ok;
 },
@@ -1755,21 +1779,46 @@ resolved = normalizeEndpointUrl(gRaw);
 }
 if (!resolved) return false;
 const resolvedHash = sha256Hex(resolved);
-if (isRetiredEndpointHash(resolvedHash) || constantTimeEqual(resolvedHash, BUILTIN_SHA256)) {
+if (constantTimeEqual(resolvedHash, BUILTIN_SHA256)) {
 return applyBuiltInDefault(true);
 }
-const ok = applyCustomUrlInternal(resolved, true);
+if (!sRaw && isRetiredEndpointHash(resolvedHash)) {
+return applyBuiltInDefault(true);
+}
+const ok = applyCustomUrlInternal(resolved, true, { userChosen: true, updatedAt: Date.now() });
 if (ok) _adoptedFromUrl = true;
 return ok;
+},
+adoptCloudRedirect(encTok, remoteUpdatedAt = 0) {
+const dec = decryptEndpointToken(encTok);
+if (!dec) return false;
+const nextFp = sha256Hex(dec).slice(0, 8).toUpperCase();
+if (nextFp === _fp) return false;
+const remTs = Number(remoteUpdatedAt) || 0;
+if (_userChosen && remTs > 0 && _updatedAt > 0 && remTs <= _updatedAt) {
+return false;
+}
+return applyCustomUrlInternal(dec, true, {
+userChosen: true,
+cloudRedirect: true,
+updatedAt: remTs || Date.now(),
+});
 },
 adoptIdbRecord(cfgVal) {
 if (_adoptedFromUrl) return;
 if (!cfgVal) return;
 if (typeof cfgVal === "object" && cfgVal._v === 2) {
-if (cfgVal.mode === "custom" && cfgVal.enc && _mode === "default") {
+if (cfgVal.mode === "custom" && cfgVal.enc) {
 const dec = decryptEndpointToken(cfgVal.enc);
-if (dec && !isRetiredEndpointHash(sha256Hex(dec))) {
-applyCustomUrlInternal(dec, true);
+if (dec && (cfgVal.userChosen === true || !isRetiredEndpointHash(sha256Hex(dec)))) {
+const idbTs = Number(cfgVal.updatedAt) || 0;
+if ((_mode === "default" && !_userChosen) || (cfgVal.userChosen === true && idbTs > (_updatedAt || 0))) {
+applyCustomUrlInternal(dec, true, {
+userChosen: Boolean(cfgVal.userChosen),
+cloudRedirect: Boolean(cfgVal.cloudRedirect),
+updatedAt: idbTs || Date.now(),
+});
+}
 }
 }
 return;
@@ -1778,9 +1827,9 @@ if (typeof cfgVal === "string") {
 const s = cfgVal.trim();
 if (!s) return;
 if (s.startsWith("GE2")) {
-if (_mode === "default") {
+if (_mode === "default" && !_userChosen) {
 const dec = decryptEndpointToken(s);
-if (dec && !isRetiredEndpointHash(sha256Hex(dec))) applyCustomUrlInternal(dec, true);
+if (dec && !isRetiredEndpointHash(sha256Hex(dec))) applyCustomUrlInternal(dec, true, { userChosen: true });
 }
 return;
 }
@@ -1788,8 +1837,8 @@ const h = sha256Hex(s);
 if (isRetiredEndpointHash(h) || constantTimeEqual(h, BUILTIN_SHA256)) {
 return;
 }
-if (_mode === "default" && isValidEndpointUrl(s)) {
-applyCustomUrlInternal(s, true);
+if (_mode === "default" && !_userChosen && isValidEndpointUrl(s)) {
+applyCustomUrlInternal(s, true, { userChosen: true });
 }
 }
 },
@@ -1797,6 +1846,8 @@ exportIdbRecord() {
 return {
 _v: 2,
 mode: _mode,
+userChosen: _userChosen,
+cloudRedirect: _cloudRedirectSynced,
 defaultRev: BUILTIN_REV,
 enc: _mode === "custom" ? _customEnc : "",
 fp: _fp,
@@ -1818,6 +1869,16 @@ postFetch(fetchOptions = {}) {
 const ep = getActiveEndpoint();
 if (!ep) return Promise.reject(new Error("Drive endpoint not configured"));
 return fetch(ep, fetchOptions);
+},
+postBuiltInDefault(fetchOptions = {}) {
+const defEp = resolveBuiltInEndpoint();
+if (!defEp) return Promise.reject(new Error("Default Drive endpoint unavailable"));
+return fetch(defEp, fetchOptions);
+},
+postWithToken(encTok, fetchOptions = {}) {
+const targetEp = decryptEndpointToken(encTok);
+if (!targetEp) return Promise.reject(new Error("Invalid Drive endpoint token"));
+return fetch(targetEp, fetchOptions);
 },
 });
 })();
@@ -7494,7 +7555,7 @@ const leader = appState.leaders.find((l) => l.id === leaderId);
 const encToken = leader ? encryptLeaderLinkToken(leader) : "";
 if (encToken) { url.searchParams.set("l", encToken);
 }
-if (__oscaDriveVault.isConnected() && !__oscaDriveVault.isUsingDefault()) {
+if (__oscaDriveVault.isConnected() && !__oscaDriveVault.isUsingDefault() && !__oscaDriveVault.isCloudRedirectSynced()) {
 const encG = __oscaDriveVault.exportEncryptedQueryParam();
 if (encG) url.searchParams.set("g", encG);
 }
@@ -8353,7 +8414,7 @@ url.search = "";
 url.hash = "";
 url.searchParams.set("a", generateAdminLinkToken());
 url.searchParams.set("view", "leaders");
-if (__oscaDriveVault.isConnected() && !__oscaDriveVault.isUsingDefault()) {
+if (__oscaDriveVault.isConnected() && !__oscaDriveVault.isUsingDefault() && !__oscaDriveVault.isCloudRedirectSynced()) {
 const encG = __oscaDriveVault.exportEncryptedQueryParam();
 if (encG) url.searchParams.set("g", encG);
 }
@@ -8421,6 +8482,75 @@ const modal = document.getElementById("gdrive-modal");
 modal.classList.add("hidden");
 modal.classList.remove("flex");
 }
+function resetLocalSyncTrackingOnEndpointChange(pingRes = null) {
+syncedAssetIds.clear();
+loadedDatePages.clear();
+activeDateFetchSet.clear();
+inFlightAssetPromises.clear();
+remoteSiteId = "";
+remoteApiVersion = 1;
+try { localStorage.removeItem(GDRIVE_SITE_ID_LS_KEY); } catch (_) {}
+try { localStorage.removeItem(GDRIVE_API_VER_LS_KEY); } catch (_) {}
+if (pingRes && typeof pingRes === "object") recordRemoteServerMeta(pingRes);
+}
+async function postEndpointOverridePayload(targetPoster, payload) {
+try {
+const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+const tmr = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 7000) : null;
+const resp = await targetPoster({
+method: "POST",
+headers: { "Content-Type": "text/plain;charset=utf-8" },
+body: JSON.stringify(payload),
+signal: ctrl ? ctrl.signal : undefined,
+});
+if (tmr) clearTimeout(tmr);
+if (!resp || !resp.ok) return false;
+const parsed = await resp.json().catch(() => null);
+return Boolean(parsed && parsed.ok);
+} catch (_) {
+return false;
+}
+}
+async function publishCloudEndpointOverride(mode, encTok = "", fp = "", updatedAt = Date.now(), prevCustomTok = "") {
+const authHash = getExpectedAdminPasswordHash();
+const defPayload = mode === "clear"
+? { action: "clearActiveEndpointOverride", adminAuthHash: authHash, updatedAt }
+: { action: "setActiveEndpointOverride", adminAuthHash: authHash, endpointEnc: encTok, fp, updatedAt };
+const tasks = [postEndpointOverridePayload((opts) => __oscaDriveVault.postBuiltInDefault(opts), defPayload)];
+if (prevCustomTok && encTok) {
+const chainPayload = { action: "setActiveEndpointOverride", adminAuthHash: authHash, endpointEnc: encTok, fp, updatedAt };
+tasks.push(postEndpointOverridePayload((opts) => __oscaDriveVault.postWithToken(prevCustomTok, opts), chainPayload));
+}
+const results = await Promise.all(tasks);
+return Boolean(results[0]);
+}
+function maybeFollowRemoteEndpointRedirect(res) {
+if (!res || typeof res !== "object" || !res.redirectEndpointEnc) return false;
+const adopted = __oscaDriveVault.adoptCloudRedirect(res.redirectEndpointEnc, res.redirectUpdatedAt);
+if (!adopted) return false;
+resetLocalSyncTrackingOnEndpointChange();
+try { updateGDriveStatus(); } catch (_) {}
+setTimeout(() => { try { saveStateToDB(); } catch (_) {} }, 30);
+return true;
+}
+function focusGDriveUrlChanger() {
+if (!isAdminUnlocked()) {
+showToast("Unlock Admin Panel first to change Google Drive URL.", "error");
+return;
+}
+const inp = document.getElementById("gdrive-url-input");
+const card = document.getElementById("gdrive-vault-mode-card");
+if (card) {
+card.classList.add("ring-2", "ring-cyan-400");
+setTimeout(() => card.classList.remove("ring-2", "ring-cyan-400"), 1400);
+}
+if (inp) {
+inp.value = "";
+inp.focus();
+inp.select();
+}
+showToast("Naya Google Apps Script /exec URL yahan paste karke 'Change & Save URL' dabayein.", "info");
+}
 function updateGDriveStatus() {
 const dot = document.getElementById("gdrive-dot");
 const statusEl = document.getElementById("gdrive-status-text");
@@ -8428,10 +8558,14 @@ const verAlert = document.getElementById("gdrive-version-alert");
 const verAlertTitle = document.getElementById("gdrive-version-alert-title");
 const verAlertMsg = document.getElementById("gdrive-version-alert-msg");
 const modeLbl = document.getElementById("gdrive-vault-mode-label");
+const modePill = document.getElementById("gdrive-vault-mode-pill");
+const modeIcon = document.getElementById("gdrive-vault-mode-icon");
+const crossNote = document.getElementById("gdrive-cross-device-note");
 const fpBadge = document.getElementById("gdrive-vault-fp");
 const resetBtn = document.getElementById("gdrive-reset-default-btn");
 const connected = __oscaDriveVault.isConnected();
 const isDef = __oscaDriveVault.isUsingDefault();
+const isCloudSynced = __oscaDriveVault.isCloudRedirectSynced();
 const fp = __oscaDriveVault.getKeyFingerprint();
 if (connected) {
 const needsIsolation = Boolean(remoteSiteId && remoteSiteId !== SITE_ISOLATION_ID);
@@ -8441,13 +8575,35 @@ if (statusEl) {
 statusEl.textContent = needsIsolation
 ? `Status: Connected • Action Needed: Update & deploy isolated IndiaStudio v5 script (old site data blocked cleanly)`
 : needsUpgrade
-? `Status: Connected • Encrypted ${isDef ? "Fixed Default" : "Custom"} Vault (Apps Script v${remoteApiVersion} • Update to v5 recommended)`
-: `Status: Connected • Encrypted ${isDef ? "Fixed Default" : "Custom"} Vault (IndiaStudio v${remoteApiVersion} • Isolated Unlimited Sync Active)`;
+? `Status: Connected • Encrypted ${isDef ? "Default Vault" : "Custom Admin"} Endpoint (Apps Script v${remoteApiVersion} • Update to v5 recommended)`
+: `Status: Connected • Encrypted ${isDef ? "Default Vault" : "Permanent Custom"} URL (IndiaStudio v${remoteApiVersion} • Sync Active)`;
 }
 if (modeLbl) {
 modeLbl.textContent = isDef
-? "Built-in Fixed Endpoint Active (Encrypted & Hidden)"
-: "Custom Admin Endpoint Active (Encrypted & Hidden)";
+? "Default Encrypted URL Active (Changeable Anytime)"
+: "Custom Admin Drive URL Active (Permanent & Encrypted)";
+}
+if (modePill) {
+modePill.textContent = isDef ? "Changeable" : "Custom • Saved";
+modePill.className = isDef
+? "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shrink-0"
+: "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0";
+}
+if (modeIcon) {
+modeIcon.className = isDef
+? "fa-solid fa-shield-halved text-emerald-400 text-xs shrink-0"
+: "fa-solid fa-check-double text-cyan-400 text-xs shrink-0";
+}
+if (crossNote) {
+if (!isDef) {
+crossNote.textContent = isCloudSynced
+? "Cloud Redirect Synced — Short leader links (?l=) & naye devices automatically is naye URL par switch ho jayenge."
+: "Is device par permanently saved hai. Naye device/laptop par kholne ke liye 'Copy One-Click Cross-Device Link' use karein.";
+crossNote.classList.remove("hidden");
+} else {
+crossNote.textContent = "";
+crossNote.classList.add("hidden");
+}
 }
 if (fpBadge) {
 fpBadge.textContent = `Key ID: #${fp}`;
@@ -8469,18 +8625,25 @@ verAlertMsg.innerHTML = needsIsolation
 if (dot) dot.className = "w-2 h-2 rounded-full bg-amber-400";
 if (statusEl) statusEl.textContent = "Status: Not connected (Paste your encrypted Google Apps Script /exec URL above)";
 if (modeLbl) modeLbl.textContent = "No Drive endpoint active";
+if (modePill) modePill.textContent = "Offline";
+if (crossNote) { crossNote.textContent = ""; crossNote.classList.add("hidden"); }
 if (fpBadge) fpBadge.classList.add("hidden");
 if (resetBtn) resetBtn.classList.add("hidden");
 if (verAlert) verAlert.classList.add("hidden");
 }
 }
 async function saveGDriveUrl() {
+if (!isAdminUnlocked()) {
+showToast("Unlock Admin Panel first to change Google Drive URL.", "error");
+return;
+}
 const inp = document.getElementById("gdrive-url-input");
 const icon = document.getElementById("gdrive-url-eye-icon");
-const val = String((inp && inp.value) || "").trim();
+const saveBtn = document.getElementById("gdrive-save-url-btn");
+const val = String((inp && inp.value) || "").trim().replace(/^["']+|["']+$/g, "");
 if (!val) {
 if (__oscaDriveVault.isConnected()) {
-showToast("Encrypted Drive endpoint is already active. Paste a new /exec URL to change it, or use Refresh.", "info");
+showToast("Naya /exec URL paste karein agar badalna hai — abhi active URL se sync kiya ja raha hai.", "info");
 await manualFullCloudRefreshAndSync();
 } else {
 showToast("Please paste a valid Google Apps Script Web App URL ending with /exec.", "error");
@@ -8491,24 +8654,64 @@ if (!__oscaDriveVault.isValidEndpointInput(val)) {
 showToast("Please paste a valid Google Apps Script Web App URL ending with /exec.", "error");
 return;
 }
-const ok = __oscaDriveVault.setCustomUrl(val);
+const prevBtnHtml = saveBtn ? saveBtn.innerHTML : "";
+if (saveBtn) {
+saveBtn.disabled = true;
+saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Saving URL...';
+}
+try {
+const prevFp = __oscaDriveVault.getKeyFingerprint();
+const prevCustomTok = !__oscaDriveVault.isUsingDefault() ? __oscaDriveVault.exportEncryptedQueryParam() : "";
+let pingRes = null;
+try {
+pingRes = await fetchJsonWithTimeout(`${val}?action=ping&t=${Date.now()}`, { cache: "no-store" }, 8000);
+} catch (_) { pingRes = null; }
+const nowTs = Date.now();
+const ok = __oscaDriveVault.setCustomUrl(val, { userChosen: true, cloudRedirect: false, updatedAt: nowTs });
 if (!ok) {
 showToast("Could not encrypt & save endpoint URL.", "error");
 return;
+}
+const nextFp = __oscaDriveVault.getKeyFingerprint();
+if (prevFp !== nextFp) {
+resetLocalSyncTrackingOnEndpointChange(pingRes);
+} else if (pingRes) {
+recordRemoteServerMeta(pingRes);
+}
+const nextTok = __oscaDriveVault.exportEncryptedQueryParam();
+const chainTok = (prevCustomTok && prevFp !== nextFp) ? prevCustomTok : "";
+if (!__oscaDriveVault.isUsingDefault()) {
+const ovOk = await publishCloudEndpointOverride("set", nextTok, nextFp, nowTs, chainTok);
+__oscaDriveVault.setCloudRedirectSynced(ovOk);
+} else {
+await publishCloudEndpointOverride("clear", nextTok, nextFp, nowTs, chainTok);
 }
 if (inp) {
 inp.value = "";
 inp.type = "password";
 }
 if (icon) icon.className = "fa-regular fa-eye";
-remoteSiteId = "";
-try { localStorage.removeItem(GDRIVE_SITE_ID_LS_KEY); } catch (_) {}
 await saveStateToDB();
 updateGDriveStatus();
-showToast("New endpoint encrypted & updated cleanly!", "success");
+if (pingRes && (pingRes.ok || pingRes.apiVersion)) {
+showToast(`Drive URL permanently changed & verified (#${nextFp})!`, "success");
 await manualFullCloudRefreshAndSync();
+} else {
+showToast(`Drive URL saved permanently (#${nextFp}), lekin live ping fail hua — Apps Script par 'Anyone' deploy check karein.`, "info");
+}
+} finally {
+if (saveBtn) {
+saveBtn.disabled = false;
+saveBtn.innerHTML = prevBtnHtml;
+}
+}
 }
 async function resetToDefaultGDriveUrl() {
+if (!isAdminUnlocked()) {
+showToast("Unlock Admin Panel first to reset Google Drive URL.", "error");
+return;
+}
+const prevCustomTokReset = !__oscaDriveVault.isUsingDefault() ? __oscaDriveVault.exportEncryptedQueryParam() : "";
 __oscaDriveVault.resetToDefault();
 const inp = document.getElementById("gdrive-url-input");
 const icon = document.getElementById("gdrive-url-eye-icon");
@@ -8517,11 +8720,11 @@ inp.value = "";
 inp.type = "password";
 }
 if (icon) icon.className = "fa-regular fa-eye";
-remoteSiteId = "";
-try { localStorage.removeItem(GDRIVE_SITE_ID_LS_KEY); } catch (_) {}
+resetLocalSyncTrackingOnEndpointChange();
+await publishCloudEndpointOverride("clear", __oscaDriveVault.exportEncryptedQueryParam(), __oscaDriveVault.getKeyFingerprint(), Date.now(), prevCustomTokReset);
 await saveStateToDB();
 updateGDriveStatus();
-showToast("Restored fixed built-in encrypted Apps Script endpoint!", "success");
+showToast("Reset to default built-in encrypted Apps Script URL!", "success");
 await manualFullCloudRefreshAndSync();
 }
 function copyCrossDeviceAdminLink() {
@@ -9502,16 +9705,19 @@ const authPwHash =
 options.pwHash ||
 getVolatileClientAuth(cleanedParam) ||
 (matchedLocal ? getVolatileClientAuth(matchedLocal.id) : "") || "";
-const fastQuery = `?action=getLeaderFast&token=${encodeURIComponent(resolvedToken)}&date=${encodeURIComponent(liveTodayStr)}&firstOnly=1${authPwHash ? `&pwHash=${encodeURIComponent(authPwHash)}` : ""}&t=${Date.now()}`;
-const metaQuery = `?action=getLeaderMeta&token=${encodeURIComponent(resolvedToken)}&t=${Date.now()}`;
-if (!isBg) {
-__oscaDriveVault.fetchJson(metaQuery, { cache: "no-store", retries: 1 }, 8000).then((metaRes) => {
-if (metaRes && metaRes.ok && metaRes.name && !activeClientVerified) {
-updateClientLoadingWelcome(metaRes.name, resolvedToken);
+const fastQuery = `?action=getLeaderFast&token=${encodeURIComponent(resolvedToken)}&date=${encodeURIComponent(liveTodayStr)}&firstOnly=1${!isBg && !options.fullAssets ? "&lite=1" : ""}${authPwHash ? `&pwHash=${encodeURIComponent(authPwHash)}` : ""}&t=${Date.now()}`;
+let data = null;
+const earlyFetch = (!isBg && !authPwHash && __oscaDriveVault.isUsingDefault() && typeof window !== "undefined") ? window.__oscaEarlyLeaderFetch : null;
+if (earlyFetch && earlyFetch.token === resolvedToken && earlyFetch.date === liveTodayStr && (Date.now() - earlyFetch.startedAt) < 15000) {
+  window.__oscaEarlyLeaderFetch = null;
+  try { data = await earlyFetch.promise; } catch (_) { data = null; }
 }
-}).catch(() => {});
+if (!data) {
+  data = await __oscaDriveVault.fetchJson(fastQuery, { cache: "no-store", retries: 2 }, 15000);
 }
-const data = await __oscaDriveVault.fetchJson(fastQuery, { cache: "no-store", retries: 2 }, 18000,);
+if (data && maybeFollowRemoteEndpointRedirect(data)) {
+  data = await __oscaDriveVault.fetchJson(fastQuery, { cache: "no-store", retries: 2 }, 15000);
+}
 if (!data) {
 if (matchedLocal && leaderSecretMatchesDecoded(matchedLocal.shareSecret, decodedToken) && !matchedLocal.isDeleted) {
 activeClientLeaderId = matchedLocal.id;
@@ -9562,6 +9768,7 @@ const existingLocalLeader = matchedLocal;
 const existingToday = appState.postersByDate[liveTodayStr] || [];
 const existingById = new Map(existingToday.filter((p) => p && p.id).map((p) => [p.id, p]),);
 let extraPosterRefs = [];
+let needFirstHdUpgrade = false;
 if (data.fastBundle) { if (data.lockedByServer && data.leader) { if (data.leader.shareSecret && !leaderSecretMatchesDecoded(data.leader.shareSecret, decodedToken)) {
 await wipeAllClientDeviceCacheStorage();
 enterInvalidLeaderLinkView();
@@ -9572,7 +9779,7 @@ const lockedMerged = upsertClientLeaderInState(data.leader);
 if (lockedMerged && !lockedMerged.shareSecret) lockedMerged.shareSecret = decodedToken.secret;
 updateClientLoadingWelcome(lockedMerged || data.leader, resolvedToken);
 saveClientNameHintForToken(resolvedToken, lockedMerged || data.leader);
-if (!isBg) { setClientLoadingStatus("आपका पोर्टल सुरक्षित है — कृपया पासवर्ड दर्ज करें..."); await new Promise((r) => setTimeout(r, 180)); }
+if (!isBg) { setClientLoadingStatus("आपका पोर्टल सुरक्षित है — कृपया पासवर्ड दर्ज करें..."); }
 activeClientLeaderId = lockedMerged ? lockedMerged.id : cleanedParam;
 activeClientLinkToken = resolvedToken;
 activeClientVerified = true;
@@ -9634,12 +9841,11 @@ fastAssetFetches.push(fetchDriveAsset(vid).then((url) => { if (url) applyLeaderA
 });
 if (fastAssetFetches.length > 0) { await Promise.allSettled(fastAssetFetches); }
 }
-const previewSrc = resolveClientPreviewPhotoSrc(fastMerged || data.leader, resolvedToken, (Array.isArray(data.todayPosters) && data.todayPosters[0]?.dataUrl) || "");
+const previewSrc = resolveClientPreviewPhotoSrc(fastMerged || data.leader, resolvedToken, (Array.isArray(data.todayPosters) && (data.todayPosters[0]?.dataUrl || data.todayPosters[0]?.thumbDataUrl)) || "");
 if (previewSrc) saveClientPhotoHintForToken(resolvedToken, previewSrc);
 updateClientLoadingWelcome(fastMerged || data.leader, resolvedToken, previewSrc);
 if (!isBg) {
 setClientLoadingStatus("आपके नाम व फ़ोटो के साथ आज का पोस्टर तैयार है \u2728");
-await new Promise((r) => setTimeout(r, 340));
 }
 } else if (deletedLeaderSet.has(cleanedParam)) { wipeLeaderSlotAsDeleted(cleanedParam, Date.now());
 activeClientLeaderId = cleanedParam;
@@ -9654,8 +9860,26 @@ return false;
 const refs = (Array.isArray(data.todayPosterRefs) ? data.todayPosterRefs : []).filter((r) => r && r.id && !deletedSet.has(r.id));
 const firstHydrated = Array.isArray(data.todayPosters) && data.todayPosters[0] ? data.todayPosters[0] : null;
 const mergedToday = [];
-refs.forEach((ref, idx) => { if (idx === 0 && firstHydrated && firstHydrated.id === ref.id && firstHydrated.dataUrl) { syncedAssetIds.add(ref.id);
-mergedToday.push({ id: ref.id, name: firstHydrated.name || ref.name, dataUrl: firstHydrated.dataUrl, uploadedAt: ref.uploadedAt || Date.now(), });
+refs.forEach((ref, idx) => {
+if (idx === 0 && firstHydrated && firstHydrated.id === ref.id && (firstHydrated.dataUrl || firstHydrated.thumbDataUrl)) {
+  if (firstHydrated.thumbDataUrl) {
+    thumbMemoryCache.set(ref.id, firstHydrated.thumbDataUrl);
+    writeSingleAssetToIDB(`thm_${ref.id}`, firstHydrated.thumbDataUrl);
+  }
+  if (firstHydrated.dataUrl) {
+    syncedAssetIds.add(ref.id);
+    mergedToday.push({ id: ref.id, name: firstHydrated.name || ref.name, dateKey: ref.dateKey || liveTodayStr, thumbDataUrl: firstHydrated.thumbDataUrl || undefined, dataUrl: firstHydrated.dataUrl, uploadedAt: ref.uploadedAt || Date.now(), });
+  } else {
+    const cached = existingById.get(ref.id);
+    if (cached && cached.dataUrl && !cached.isAssetRef) {
+      syncedAssetIds.add(ref.id);
+      if (firstHydrated.thumbDataUrl && !cached.thumbDataUrl) cached.thumbDataUrl = firstHydrated.thumbDataUrl;
+      mergedToday.push(cached);
+    } else {
+      needFirstHdUpgrade = true;
+      mergedToday.push({ id: ref.id, name: firstHydrated.name || ref.name, dateKey: ref.dateKey || liveTodayStr, thumbDataUrl: firstHydrated.thumbDataUrl || thumbMemoryCache.get(ref.id) || undefined, uploadedAt: ref.uploadedAt || Date.now(), isAssetRef: true, });
+    }
+  }
 } else { const cached = existingById.get(ref.id);
 if (ref.thumbDataUrl) { thumbMemoryCache.set(ref.id, ref.thumbDataUrl);
 writeSingleAssetToIDB(`thm_${ref.id}`, ref.thumbDataUrl);
@@ -9751,9 +9975,12 @@ if (initialFetches.length > 0) { await Promise.all(initialFetches);
 }
 }
 ensureLeaderSlots();
-saveStateToDB();
 enterClientSharedView(leaderParam, { preserveScroll: isBg });
-// Lazily fetch remaining front-page thumbnails (#2..#10) asynchronously using fallback & retry recovery
+setTimeout(() => saveStateToDB(), 30);
+// Background upgrade Poster #1 to full uncompressed HD + hydrate grid thumbnails #2..#10
+if (needFirstHdUpgrade && appState.postersByDate[liveTodayStr] && appState.postersByDate[liveTodayStr][0]) {
+  ensurePosterOriginalLoaded(appState.postersByDate[liveTodayStr][0]);
+}
 if (extraPosterRefs.length > 0) {
 hydrateVisiblePosterThumbnails(extraPosterRefs.slice(0, clientVisiblePosterLimit), () => {
 if (activeClientLeaderId) { enterClientSharedView(activeClientLeaderId, { preserveScroll: true }); }
@@ -9777,9 +10004,14 @@ loadedDatePages.clear();
 try { const endpointAction = options.scanFolders ? "scanDriveFolders" : "getState";
 const reqTimeout = options.scanFolders ? 25000 : DRIVE_FETCH_TIMEOUT_MS;
 const metaSuffix = options.scanFolders ? "" : "&metaOnly=1";
-const data = await __oscaDriveVault.fetchJson(
+let data = await __oscaDriveVault.fetchJson(
 `?action=${endpointAction}${metaSuffix}&t=${Date.now()}`,
 { cache: "no-store" }, reqTimeout,);
+if (data && maybeFollowRemoteEndpointRedirect(data)) {
+data = await __oscaDriveVault.fetchJson(
+`?action=${endpointAction}${metaSuffix}&t=${Date.now()}`,
+{ cache: "no-store" }, reqTimeout,);
+}
 if (!data || (!data.postersByDate && !data.leaders && !data.deletedLeaderIds && !data.purgedLeaderIds)
 )
 return false;
@@ -10442,7 +10674,10 @@ modeBadge.innerHTML = `<i class="fa-solid fa-images text-[10px]"></i> शेय�
 let initialBundle = null;
 if (__oscaDriveVault.isConnected()) {
 try {
-const res = await __oscaDriveVault.fetchJson(`?action=getShareBundle&shareId=${encodeURIComponent(shareId)}&offset=0&limit=${SHARE_PAGE_SIZE}&t=${Date.now()}`, { cache: "no-store" }, 12000);
+let res = await __oscaDriveVault.fetchJson(`?action=getShareBundle&shareId=${encodeURIComponent(shareId)}&offset=0&limit=${SHARE_PAGE_SIZE}&t=${Date.now()}`, { cache: "no-store" }, 12000);
+if (res && maybeFollowRemoteEndpointRedirect(res)) {
+res = await __oscaDriveVault.fetchJson(`?action=getShareBundle&shareId=${encodeURIComponent(shareId)}&offset=0&limit=${SHARE_PAGE_SIZE}&t=${Date.now()}`, { cache: "no-store" }, 12000);
+}
 if (res && (res.ok || res.validShare) && Array.isArray(res.items)) { initialBundle = res;
 }
 } catch (_) {}
@@ -13319,7 +13554,10 @@ ensureLeaderSlots();
 updateGDriveStatus();
 if (!shareParam && !sharedLeaderParam && __oscaDriveVault.isConnected() && !isAdminUnlocked()) {
 try {
-const metaCfgRes = await __oscaDriveVault.fetchJson(`?action=getState&metaOnly=1&t=${Date.now()}`, { cache: "no-store" }, 6000);
+let metaCfgRes = await __oscaDriveVault.fetchJson(`?action=getState&metaOnly=1&t=${Date.now()}`, { cache: "no-store" }, 6000);
+if (metaCfgRes && maybeFollowRemoteEndpointRedirect(metaCfgRes)) {
+metaCfgRes = await __oscaDriveVault.fetchJson(`?action=getState&metaOnly=1&t=${Date.now()}`, { cache: "no-store" }, 6000);
+}
 if (metaCfgRes) recordRemoteServerMeta(metaCfgRes);
 if (metaCfgRes && isRemoteSiteCompatible(metaCfgRes) && metaCfgRes.adminSecurityConfig && typeof metaCfgRes.adminSecurityConfig === "object") {
 const remSec = normalizeAdminSecurityConfig(metaCfgRes.adminSecurityConfig);
@@ -13390,9 +13628,9 @@ startBackgroundCloudPolling();
 if (hasVaultDrive) { loadClientFastFromDrive(cleanSharedTok, { isBackground: true });
 }
 } else if (hasVaultDrive) { const driveOk = await loadClientFastFromDrive(cleanSharedTok, { isBackground: false });
-if (driveOk && activeClientLeaderId) { enterClientSharedView(cleanSharedTok);
-startLivePosterSlider();
-startBackgroundCloudPolling();
+if (driveOk && activeClientLeaderId) {
+  startLivePosterSlider();
+  startBackgroundCloudPolling();
 }
 } else { enterInvalidLeaderLinkView();
 }

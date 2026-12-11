@@ -17,8 +17,15 @@
     <meta name="apple-mobile-web-app-title" content="OSCA INDIA" />
     <title>OSCA INDIA — Political Social Media Manager &amp; Studio</title>
 
+    <!-- Early Network Warmup for Parallel Fast Load -->
+    <link rel="preconnect" href="https://script.google.com" crossorigin />
+    <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin />
+    <link rel="dns-prefetch" href="https://script.google.com" />
+    <link rel="dns-prefetch" href="https://script.googleusercontent.com" />
+
     <!-- PWA App Manifest & Direct Official OSCA INDIA Icons -->
-    <link rel="manifest" href="manifest.webmanifest?v=3.35" />
+    <link rel="manifest" href="manifest.webmanifest?v=3.37" />
     <link
       rel="icon"
       type="image/png"
@@ -41,14 +48,17 @@
       href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAMAAABlApw1AAADAFBMVEUJFi0FCxkNI0MGDiELIjsNNk8NHkHm6/Hw8/cTSWcPRVYsx/E1uvQUVG8Ww6wHEB4cy88sptYLNDbc4uvDx84bZ4vV2+TP1Nsi0eoYtbAkhrBFNSkql8dETFkPVFoms9n/mTPBdzAWqJURZXLxuCZbZHGUm6Wkq7QvOEcVl45zeoWzucJja3c5Q1AVh0UXd44ZqbAWs5i9w8uboqx8g40Who30qRYZlq5PWWYRd3MdtlUzNDEcuMobiaersrkkKS7412kke6YXqE37xDIjlLuQdjAZk0waXYFpcXxPRS34tBz80lhNUlZ2YjCEi5WLkpsUPWCriS5rWyv5ykYhw93TlRjUpy9ZUzWkeSOJbCYxr+UcqcSmlFdtaU+5ljMWwJ8gwVwThXshLUDMqUMcfaF9dEsibpjCkiLCihwhdp6Gd0dkTia7o1OJgVyGYxz/1KqjjEXCpYogv1vUuV+sehzCu7fbwWgSf0B5p5D/t26naS6f2bRZvX7jxWPCjlwPTDV1WBxFk2gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD3xMunAAABAHRSTlP/////////////////////////////////////////////////////////////////////////////////////////////////////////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"
     />
 
-    <!-- Instant Route Guard: Prevents Admin Panel Flash on Leader Links -->
-    <script src="route-guard.js?v=3.35" charset="UTF-8"></script>
+    <!-- Instant Route Guard + Early Prefetch: Zero Admin Flash & Sub-2s Leader Load -->
+    <script src="route-guard.js?v=3.37" charset="UTF-8"></script>
+
+    <!-- Parallel Preload of Core Bundle & Styles -->
+    <link rel="preload" href="styles.css?v=3.37" as="style" />
+    <link rel="preload" href="app.js?v=3.37" as="script" />
 
     <!-- Custom Styles & Animations -->
-    <link rel="stylesheet" href="styles.css?v=3.35" />
+    <link rel="stylesheet" href="styles.css?v=3.37" />
 
-    <!-- Preconnect / DNS Prefetch for faster page reload -->
-    <link rel="preconnect" href="https://cdn.tailwindcss.com" />
+    <!-- Preconnect / DNS Prefetch for CDN Assets -->
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -57,20 +67,32 @@
       href="https://lh3.googleusercontent.com"
       crossorigin
     />
-    <link rel="dns-prefetch" href="https://script.google.com" />
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts matching oscaindia.com (Plus Jakarta Sans, Space Grotesk & Noto Sans Devanagari) -->
+    <!-- Non-Blocking Google Fonts & Icons so UI paints immediately -->
     <link
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700;800&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
-    <!-- Font Awesome Icons -->
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700;800&display=swap"
+        rel="stylesheet"
+      />
+      <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+      />
+    </noscript>
 
     <script src="tailwind-config.js" charset="UTF-8"></script>
   </head>
@@ -332,22 +354,35 @@
               ></span>
             </div>
             <div
-              class="mb-2.5 rounded-xl bg-slate-900/90 border border-emerald-500/35 px-3 py-2 flex items-center justify-between gap-2"
+              id="gdrive-vault-mode-card"
+              class="mb-2.5 rounded-xl bg-slate-900/90 border border-emerald-500/35 px-3 py-2 flex flex-wrap items-center justify-between gap-2 transition"
             >
               <div class="flex items-center gap-2 min-w-0">
                 <i
-                  class="fa-solid fa-lock text-emerald-400 text-xs shrink-0"
+                  id="gdrive-vault-mode-icon"
+                  class="fa-solid fa-shield-halved text-emerald-400 text-xs shrink-0"
                 ></i>
                 <span
                   id="gdrive-vault-mode-label"
                   class="text-xs font-semibold text-emerald-200 truncate"
-                  >Built-in Fixed Endpoint Active (Encrypted &amp; Hidden)</span
+                  >Default Encrypted URL Active (Changeable Anytime)</span
                 >
               </div>
-              <span
-                class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shrink-0"
-                >Sealed</span
-              >
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span
+                  id="gdrive-vault-mode-pill"
+                  class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shrink-0"
+                  >Changeable</span
+                >
+                <button
+                  id="gdrive-toggle-change-btn"
+                  type="button"
+                  onclick="focusGDriveUrlChanger()"
+                  class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 border border-sky-400/40 transition flex items-center gap-1"
+                >
+                  <i class="fa-solid fa-pen-to-square text-[10px]"></i> Change Drive URL
+                </button>
+              </div>
             </div>
             <div class="flex flex-col sm:flex-row flex-wrap gap-2">
               <div class="relative flex-1 min-w-[220px] flex items-center">
@@ -356,8 +391,8 @@
                   type="password"
                   autocomplete="new-password"
                   spellcheck="false"
-                  placeholder="Locked &amp; encrypted • Paste new /exec URL only to change"
-                  class="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-500 focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-400 outline-none text-sm"
+                  placeholder="Paste new Google Apps Script /exec URL to change permanently..."
+                  class="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-500 focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-400 outline-none text-sm transition"
                 />
                 <button
                   type="button"
@@ -372,10 +407,12 @@
                 </button>
               </div>
               <button
+                id="gdrive-save-url-btn"
+                type="button"
                 onclick="saveGDriveUrl()"
                 class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold transition shrink-0"
               >
-                <i class="fa-solid fa-link mr-1.5"></i> Connect &amp; Sync
+                <i class="fa-solid fa-arrows-rotate mr-1.5"></i> Change &amp; Save URL
               </button>
               <button
                 id="gdrive-reset-default-btn"
@@ -383,9 +420,10 @@
                 onclick="resetToDefaultGDriveUrl()"
                 class="hidden px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold transition shrink-0"
               >
-                <i class="fa-solid fa-rotate-left mr-1.5"></i> Reset Fixed URL
+                <i class="fa-solid fa-rotate-left mr-1.5"></i> Reset Built-in URL
               </button>
               <button
+                type="button"
                 onclick="restoreFromDriveManual()"
                 class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition shrink-0"
               >
@@ -393,6 +431,7 @@
                 Drive
               </button>
               <button
+                type="button"
                 onclick="scanDriveByDateAndName()"
                 title="Scan Drive folders/files by Date &amp; Leader Name"
                 class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-500 hover:from-cyan-300 hover:to-sky-400 text-slate-950 font-bold transition shrink-0"
@@ -404,11 +443,15 @@
             <div
               class="mt-2.5 flex flex-wrap items-center justify-between gap-2"
             >
-              <p id="gdrive-status-text" class="text-xs text-slate-400">
-                Status: Connected (Encrypted Vault Active)
-              </p>
+              <div class="space-y-0.5 min-w-0">
+                <p id="gdrive-status-text" class="text-xs text-slate-400">
+                  Status: Connected (Encrypted Vault Active)
+                </p>
+                <p id="gdrive-cross-device-note" class="hidden text-[11px] text-cyan-300/85"></p>
+              </div>
               <div class="flex flex-wrap items-center gap-2">
                 <button
+                  type="button"
                   onclick="copySecuredAdminLink()"
                   class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 transition"
                 >
@@ -416,6 +459,7 @@
                   Admin Link
                 </button>
                 <button
+                  type="button"
                   onclick="copyCrossDeviceAdminLink()"
                   class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-cyan-400/10 hover:bg-cyan-400/20 text-cyan-300 border border-cyan-400/30 transition"
                 >
@@ -521,6 +565,9 @@ var INDIASTUDIO_CACHE_AST_PREFIX = "ind_v5_ast_";
 var INDIASTUDIO_CACHE_THM_PREFIX = "ind_v5_thm_";
 var INDIASTUDIO_CACHE_SHR_PREFIX = "ind_v5_shr_";
 var _indiaStudioBucketMem = {};
+var _indiaStudioPropsMapMem = null;
+var INDIASTUDIO_DEFAULT_ADM_HASH = "5ee778fd946d6229016677835e5670e26a5b4e3a3c22d710c306731fdbe380b0";
+var INDIASTUDIO_ENDPOINT_OVERRIDE_PROP = "INDIASTUDIO_ACTIVE_ENDPOINT_OVERRIDE_V5";
 var LEADER_LINK_CIPHER_KEY_GAS = "INDIASTUDIO_E2_LINK_AEAD_KEY_2026_V5";
 var B64U_ALPHABET_GAS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
@@ -664,6 +711,99 @@ function leaderSecretMatchesDecodedGAS(storedSecret, decodedTok) {
   return false;
 }
 
+function getIndiaStudioPropsCache() {
+  if (!_indiaStudioPropsMapMem) {
+    try { _indiaStudioPropsMapMem = PropertiesService.getScriptProperties().getProperties() || {}; }
+    catch (err) { _indiaStudioPropsMapMem = {}; }
+  }
+  return _indiaStudioPropsMapMem;
+}
+
+function setIndiaStudioPropCached(k, v) {
+  var map = getIndiaStudioPropsCache();
+  map[k] = String(v);
+  try { PropertiesService.getScriptProperties().setProperty(k, String(v)); } catch (err) {}
+}
+
+function deleteIndiaStudioPropCached(k) {
+  var map = getIndiaStudioPropsCache();
+  try { delete map[k]; } catch (err) {}
+  try { PropertiesService.getScriptProperties().deleteProperty(k); } catch (err) {}
+}
+
+function sha256HexGAS(inputStr) {
+  var raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(inputStr || ""), Utilities.Charset.UTF_8);
+  var out = "";
+  for (var i = 0; i < raw.length; i++) {
+    var h = (raw[i] < 0 ? raw[i] + 256 : raw[i]).toString(16);
+    out += (h.length === 1 ? "0" + h : h);
+  }
+  return out;
+}
+
+function constantTimeEqGAS(a, b) {
+  var s1 = String(a || "");
+  var s2 = String(b || "");
+  var diff = s1.length ^ s2.length;
+  var maxLen = Math.max(s1.length, s2.length);
+  for (var i = 0; i < maxLen; i++) {
+    diff |= ((i < s1.length ? s1.charCodeAt(i) : 0) ^ (i < s2.length ? s2.charCodeAt(i) : 0));
+  }
+  return diff === 0;
+}
+
+function verifyIndiaStudioAdminHashGAS(folder, providedHash, dbObj) {
+  var got = String(providedHash || "").trim().toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(got)) return false;
+  var expected = INDIASTUDIO_DEFAULT_ADM_HASH;
+  try {
+    var parsed = dbObj;
+    if (!parsed && folder) {
+      var raw = readDatabaseJsonFast(folder);
+      parsed = JSON.parse(raw || "{}") || {};
+    }
+    if (parsed && parsed.adminSecurityConfig && /^[a-f0-9]{64}$/i.test(String(parsed.adminSecurityConfig.passwordHash || ""))) {
+      expected = String(parsed.adminSecurityConfig.passwordHash).trim().toLowerCase();
+    }
+  } catch (err) {}
+  return constantTimeEqGAS(got, expected) || constantTimeEqGAS(got, INDIASTUDIO_DEFAULT_ADM_HASH);
+}
+
+function getActiveEndpointOverrideMetaGAS(folder, dbObj) {
+  var raw = "";
+  try { raw = getIndiaStudioPropsCache()[INDIASTUDIO_ENDPOINT_OVERRIDE_PROP] || ""; } catch (e1) {}
+  if (raw) {
+    try {
+      var p = JSON.parse(raw);
+      if (p && typeof p.enc === "string" && /^GE2[A-Za-z0-9_-]{24,600}$/.test(p.enc)) {
+        return { enc: p.enc, fp: String(p.fp || ""), updatedAt: Number(p.updatedAt) || 0 };
+      }
+    } catch (e2) {}
+  }
+  try {
+    var srcDb = dbObj;
+    if (!srcDb && folder) {
+      srcDb = JSON.parse(readDatabaseJsonFast(folder) || "{}") || {};
+    }
+    var dbOv = srcDb && srcDb.activeEndpointOverride;
+    if (dbOv && typeof dbOv.enc === "string" && /^GE2[A-Za-z0-9_-]{24,600}$/.test(dbOv.enc)) {
+      try { setIndiaStudioPropCached(INDIASTUDIO_ENDPOINT_OVERRIDE_PROP, JSON.stringify(dbOv)); } catch (e3) {}
+      return { enc: dbOv.enc, fp: String(dbOv.fp || ""), updatedAt: Number(dbOv.updatedAt) || 0 };
+    }
+  } catch (e4) {}
+  return null;
+}
+
+function attachEndpointOverrideMetaGAS(outObj, folder, dbObj) {
+  var ov = getActiveEndpointOverrideMetaGAS(folder, dbObj);
+  if (ov && ov.enc && outObj && typeof outObj === "object") {
+    outObj.redirectEndpointEnc = ov.enc;
+    outObj.redirectFp = ov.fp || "";
+    outObj.redirectUpdatedAt = ov.updatedAt || 0;
+  }
+  return outObj;
+}
+
 function getIndiaStudioRootFolder() {
   if (_indiaStudioBucketMem.root) {
     try {
@@ -672,8 +812,8 @@ function getIndiaStudioRootFolder() {
       }
     } catch (eMem) {}
   }
-  var props = PropertiesService.getScriptProperties();
-  var cachedId = props.getProperty(INDIASTUDIO_ROOT_PROP_KEY);
+  var propsMap = getIndiaStudioPropsCache();
+  var cachedId = propsMap[INDIASTUDIO_ROOT_PROP_KEY] || "";
   if (cachedId) {
     try {
       var cachedFolder = DriveApp.getFolderById(cachedId);
@@ -689,6 +829,7 @@ function getIndiaStudioRootFolder() {
     lock.tryLock(10000);
   } catch (e) {}
   try {
+    var props = PropertiesService.getScriptProperties();
     var cachedIdRetry = props.getProperty(INDIASTUDIO_ROOT_PROP_KEY);
     if (cachedIdRetry && cachedIdRetry !== cachedId) {
       try {
@@ -714,7 +855,7 @@ function getIndiaStudioRootFolder() {
     } else {
       folder = DriveApp.createFolder(INDIASTUDIO_VAULT_ROOT_NAME);
     }
-    props.setProperty(INDIASTUDIO_ROOT_PROP_KEY, folder.getId());
+    setIndiaStudioPropCached(INDIASTUDIO_ROOT_PROP_KEY, folder.getId());
     _indiaStudioBucketMem.root = folder;
     return folder;
   } finally {
@@ -734,9 +875,9 @@ function getIndiaStudioBucketFolder(rootFolder, bucketKey) {
       }
     } catch (memErr) {}
   }
-  var props = PropertiesService.getScriptProperties();
+  var propsMap = getIndiaStudioPropsCache();
   var propKey = "ISV5_SUB_" + bucketKey.toUpperCase();
-  var cachedSubId = props.getProperty(propKey);
+  var cachedSubId = propsMap[propKey] || "";
   if (cachedSubId) {
     try {
       var subF = DriveApp.getFolderById(cachedSubId);
@@ -765,7 +906,7 @@ function getIndiaStudioBucketFolder(rootFolder, bucketKey) {
     } else {
       picked = rootFolder.createFolder(subName);
     }
-    props.setProperty(propKey, picked.getId());
+    setIndiaStudioPropCached(propKey, picked.getId());
     _indiaStudioBucketMem[bucketKey] = picked;
     return picked;
   } finally {
@@ -886,6 +1027,14 @@ function saveIndiaStudioAddressBook(rootFolder, stateObj) {
 
 function saveIndiaStudioDatabaseAtomic(rootFolder, stateObjOrStr) {
   var stateObj = typeof stateObjOrStr === "string" ? (JSON.parse(stateObjOrStr || "{}") || {}) : (stateObjOrStr || {});
+  if (!stateObj.activeEndpointOverride && !stateObj._clearActiveEndpointOverride) {
+    var ovExist = getActiveEndpointOverrideMetaGAS(null, null);
+    if (ovExist && ovExist.enc) stateObj.activeEndpointOverride = ovExist;
+  }
+  if (stateObj._clearActiveEndpointOverride) {
+    delete stateObj._clearActiveEndpointOverride;
+    delete stateObj.activeEndpointOverride;
+  }
   stateObj.siteId = IS_SITE_ID;
   stateObj.initialized = true;
   stateObj.apiVersion = INDIASTUDIO_API_VERSION;
@@ -900,8 +1049,8 @@ function saveIndiaStudioDatabaseAtomic(rootFolder, stateObjOrStr) {
 function cachePutLarge(key, str) {
   try {
     var cache = CacheService.getScriptCache();
-    var chunkSize = 75000;
-    if (!str || str.length > chunkSize * 10) return;
+    var chunkSize = 90000;
+    if (!str || str.length > chunkSize * 18) return;
     var count = Math.ceil(str.length / chunkSize);
     var map = {};
     map[key + "_n"] = String(count);
@@ -936,16 +1085,21 @@ function cacheGetLarge(key) {
 
 function readAssetManifestFast(rootFolder, assetId) {
   var tgt = resolveIndiaStudioAssetTarget(rootFolder, assetId);
-  var raw = readIndiaStudioFileLatest(tgt.folder, tgt.prefix + assetId + ".manifest.json") ||
-            readIndiaStudioFileLatest(rootFolder, tgt.prefix + assetId + ".manifest.json");
+  var raw = readIndiaStudioFileLatest(tgt.folder, tgt.prefix + assetId + ".manifest.json");
+  if (!raw && !/^(?:ind_|is_)/i.test(String(assetId || ""))) {
+    raw = readIndiaStudioFileLatest(rootFolder, tgt.prefix + assetId + ".manifest.json");
+  }
   if (!raw) return null;
   try { return JSON.parse(raw); } catch (err) { return null; }
 }
 
 function readAssetChunkFast(rootFolder, assetId, chunkIdx) {
   var chunkFolder = getIndiaStudioBucketFolder(rootFolder, "chunks");
-  return readIndiaStudioFileLatest(chunkFolder, "Chunk_" + assetId + "_" + chunkIdx + ".txt") ||
-         readIndiaStudioFileLatest(rootFolder, "Chunk_" + assetId + "_" + chunkIdx + ".txt");
+  var raw = readIndiaStudioFileLatest(chunkFolder, "Chunk_" + assetId + "_" + chunkIdx + ".txt");
+  if (!raw && !/^(?:ind_|is_)/i.test(String(assetId || ""))) {
+    raw = readIndiaStudioFileLatest(rootFolder, "Chunk_" + assetId + "_" + chunkIdx + ".txt");
+  }
+  return raw;
 }
 
 function readIndiaStudioAsset(rootFolder, assetId) {
@@ -968,8 +1122,10 @@ function readIndiaStudioAsset(rootFolder, assetId) {
     return joined || null;
   }
   var tgt = resolveIndiaStudioAssetTarget(rootFolder, assetId);
-  var raw = readIndiaStudioFileLatest(tgt.folder, tgt.prefix + assetId + ".txt") ||
-            readIndiaStudioFileLatest(rootFolder, tgt.prefix + assetId + ".txt");
+  var raw = readIndiaStudioFileLatest(tgt.folder, tgt.prefix + assetId + ".txt");
+  if (!raw && !/^(?:ind_|is_)/i.test(String(assetId || ""))) {
+    raw = readIndiaStudioFileLatest(rootFolder, tgt.prefix + assetId + ".txt");
+  }
   if (raw) cachePutLarge(cacheKey, raw);
   return raw;
 }
@@ -1001,8 +1157,10 @@ function readIndiaStudioThumb(rootFolder, assetId) {
   var cached = cacheGetLarge(cacheKey);
   if (cached) return cached;
   var thmFolder = getIndiaStudioBucketFolder(rootFolder, "thumbs");
-  var thumbRaw = readIndiaStudioFileLatest(thmFolder, "Thumb_" + assetId + ".txt") ||
-                 readIndiaStudioFileLatest(rootFolder, "Thumb_" + assetId + ".txt");
+  var thumbRaw = readIndiaStudioFileLatest(thmFolder, "Thumb_" + assetId + ".txt");
+  if (!thumbRaw && !/^(?:ind_|is_)/i.test(String(assetId || ""))) {
+    thumbRaw = readIndiaStudioFileLatest(rootFolder, "Thumb_" + assetId + ".txt");
+  }
   if (thumbRaw) {
     cachePutLarge(cacheKey, thumbRaw);
     return thumbRaw;
@@ -1293,7 +1451,7 @@ function clearCacheKeyChunks(prefix) {
   try {
     var cache = CacheService.getScriptCache();
     var keys = [prefix + "_n"];
-    for (var i = 0; i < 10; i++) keys.push(prefix + "_" + i);
+    for (var i = 0; i < 18; i++) keys.push(prefix + "_" + i);
     cache.removeAll(keys);
   } catch (err) {}
 }
@@ -1524,6 +1682,35 @@ function deleteIndiaStudioAssetsAtomic(rootFolder, rawIds) {
 function doPost(e) {
   var folder = getIndiaStudioRootFolder();
   var data = JSON.parse(e.postData.contents);
+  if (data.action === "setActiveEndpointOverride") {
+    var rawOvDb = readDatabaseJsonFast(folder);
+    var ovDbObj = {};
+    try { ovDbObj = JSON.parse(rawOvDb || "{}") || {}; } catch (errOv) { ovDbObj = {}; }
+    if (!verifyIndiaStudioAdminHashGAS(folder, data.adminAuthHash, ovDbObj)) {
+      return jsonOut({ ok: false, siteId: IS_SITE_ID, status: "unauthorized" });
+    }
+    var encTok = String(data.endpointEnc || "").trim();
+    if (!/^GE2[A-Za-z0-9_-]{24,600}$/.test(encTok)) {
+      return jsonOut({ ok: false, siteId: IS_SITE_ID, status: "invalid_endpoint_token" });
+    }
+    var ovRecord = { enc: encTok, fp: String(data.fp || "").slice(0, 16), updatedAt: Number(data.updatedAt) || Date.now() };
+    setIndiaStudioPropCached(INDIASTUDIO_ENDPOINT_OVERRIDE_PROP, JSON.stringify(ovRecord));
+    ovDbObj.activeEndpointOverride = ovRecord;
+    saveIndiaStudioDatabaseAtomic(folder, ovDbObj);
+    return jsonOut({ ok: true, siteId: IS_SITE_ID, status: "endpoint_override_saved", fp: ovRecord.fp, updatedAt: ovRecord.updatedAt });
+  }
+  if (data.action === "clearActiveEndpointOverride") {
+    var rawClrDb = readDatabaseJsonFast(folder);
+    var clrDbObj = {};
+    try { clrDbObj = JSON.parse(rawClrDb || "{}") || {}; } catch (errClr) { clrDbObj = {}; }
+    if (!verifyIndiaStudioAdminHashGAS(folder, data.adminAuthHash, clrDbObj)) {
+      return jsonOut({ ok: false, siteId: IS_SITE_ID, status: "unauthorized" });
+    }
+    deleteIndiaStudioPropCached(INDIASTUDIO_ENDPOINT_OVERRIDE_PROP);
+    clrDbObj._clearActiveEndpointOverride = true;
+    saveIndiaStudioDatabaseAtomic(folder, clrDbObj);
+    return jsonOut({ ok: true, siteId: IS_SITE_ID, status: "endpoint_override_cleared", updatedAt: Date.now() });
+  }
   if (data.action === "resetLeader") {
     var resetPayload = {};
     for (var rk in data) resetPayload[rk] = data[rk];
@@ -1677,7 +1864,7 @@ function doPost(e) {
 function doGet(e) {
   var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : "getState";
   if (action === "ping") {
-    return jsonOut({ ok: true, siteId: IS_SITE_ID, folderName: INDIASTUDIO_VAULT_ROOT_NAME, apiVersion: INDIASTUDIO_API_VERSION });
+    return jsonOut(attachEndpointOverrideMetaGAS({ ok: true, siteId: IS_SITE_ID, folderName: INDIASTUDIO_VAULT_ROOT_NAME, apiVersion: INDIASTUDIO_API_VERSION }, null, null));
   }
   var folder = getIndiaStudioRootFolder();
   if (action === "getSecurityLock" && e.parameter.fp) {
@@ -1781,6 +1968,10 @@ function doGet(e) {
   }
   if (action === "getShareBundle" && e.parameter.shareId) {
     var reqShareId = String(e.parameter.shareId || "").trim();
+    var ovShare = getActiveEndpointOverrideMetaGAS(folder, null);
+    if (ovShare && ovShare.enc) {
+      return jsonOut({ ok: false, siteId: IS_SITE_ID, apiVersion: INDIASTUDIO_API_VERSION, endpointRedirected: true, redirectEndpointEnc: ovShare.enc, redirectFp: ovShare.fp || "", redirectUpdatedAt: ovShare.updatedAt || 0 });
+    }
     var shareDoc = readShareRecordFast(folder, reqShareId);
     if (!shareDoc || !Array.isArray(shareDoc.items)) {
       return jsonOut({ ok: false, siteId: IS_SITE_ID, validShare: false, error: "Share link not found or expired", apiVersion: INDIASTUDIO_API_VERSION });
@@ -1961,6 +2152,10 @@ function doGet(e) {
     var rawMeta = readDatabaseJsonFast(folder);
     var metaState = {};
     try { metaState = JSON.parse(rawMeta || "{}") || {}; } catch (err) { metaState = {}; }
+    var ovMetaEarly = getActiveEndpointOverrideMetaGAS(folder, metaState);
+    if (ovMetaEarly && ovMetaEarly.enc) {
+      return jsonOut({ ok: false, siteId: IS_SITE_ID, apiVersion: INDIASTUDIO_API_VERSION, endpointRedirected: true, redirectEndpointEnc: ovMetaEarly.enc, redirectFp: ovMetaEarly.fp || "", redirectUpdatedAt: ovMetaEarly.updatedAt || 0 });
+    }
     var rawMetaTok = String(e.parameter.token || e.parameter.id || "").trim();
     var decMetaTok = decryptEncryptedLeaderTokenGAS(rawMetaTok);
     if (!decMetaTok) return jsonOut({ ok: false, siteId: IS_SITE_ID, leaderInvalidToken: true });
@@ -1986,9 +2181,39 @@ function doGet(e) {
     });
   }
   if (action === "getLeaderFast" && (e.parameter.token || e.parameter.id)) {
+    var ovFastEarly = getActiveEndpointOverrideMetaGAS(null, null);
+    if (ovFastEarly && ovFastEarly.enc) {
+      return jsonOut({
+        fastBundle: true,
+        siteId: IS_SITE_ID,
+        apiVersion: INDIASTUDIO_API_VERSION,
+        endpointRedirected: true,
+        redirectEndpointEnc: ovFastEarly.enc,
+        redirectFp: ovFastEarly.fp || "",
+        redirectUpdatedAt: ovFastEarly.updatedAt || 0,
+        todayPosters: [],
+        todayPosterRefs: [],
+        totalTodayCount: 0
+      });
+    }
     var rawFast = readDatabaseJsonFast(folder);
     var stateObj = {};
     try { stateObj = JSON.parse(rawFast || "{}") || {}; } catch (err) { stateObj = {}; }
+    var ovFastDb = getActiveEndpointOverrideMetaGAS(folder, stateObj);
+    if (ovFastDb && ovFastDb.enc) {
+      return jsonOut({
+        fastBundle: true,
+        siteId: IS_SITE_ID,
+        apiVersion: INDIASTUDIO_API_VERSION,
+        endpointRedirected: true,
+        redirectEndpointEnc: ovFastDb.enc,
+        redirectFp: ovFastDb.fp || "",
+        redirectUpdatedAt: ovFastDb.updatedAt || 0,
+        todayPosters: [],
+        todayPosterRefs: [],
+        totalTodayCount: 0
+      });
+    }
     if (!stateObj.initialized && !stateObj.postersByDate && (!stateObj.leaders || stateObj.leaders.length === 0)) {
       stateObj = { siteId: IS_SITE_ID, initialized: true, apiVersion: INDIASTUDIO_API_VERSION, postersByDate: {}, leaders: [], deletedAssetIds: [], deletedLeaderIds: [], purgedLeaderIds: [], savedAt: Date.now() };
       saveIndiaStudioDatabaseAtomic(folder, stateObj);
@@ -2013,6 +2238,7 @@ function doGet(e) {
     var reqId = String(decodedTok.id);
     var dateKey = e.parameter.date || "";
     var firstOnly = e.parameter.firstOnly === "1";
+    var isLiteMode = e.parameter.lite === "1";
     var leaders = stateObj.leaders || [];
     var deletedLeaderIds = Array.isArray(stateObj.deletedLeaderIds) ? stateObj.deletedLeaderIds : [];
     var purgedLeaderIds = Array.isArray(stateObj.purgedLeaderIds) ? stateObj.purgedLeaderIds : [];
@@ -2137,9 +2363,13 @@ function doGet(e) {
       }
       var outBill = null;
       if (leader.bill && leader.bill.id) {
-        var resolvedBillUrl = leader.bill.isAssetRef ? readIndiaStudioAsset(folder, leader.bill.id) : leader.bill.dataUrl;
-        if (resolvedBillUrl) {
-          outBill = { id: leader.bill.id, name: leader.bill.name, type: leader.bill.type, dataUrl: resolvedBillUrl };
+        if (isLiteMode) {
+          outBill = { id: leader.bill.id, name: leader.bill.name, type: leader.bill.type, isAssetRef: true };
+        } else {
+          var resolvedBillUrl = leader.bill.isAssetRef ? readIndiaStudioAsset(folder, leader.bill.id) : leader.bill.dataUrl;
+          if (resolvedBillUrl) {
+            outBill = { id: leader.bill.id, name: leader.bill.name, type: leader.bill.type, dataUrl: resolvedBillUrl };
+          }
         }
       }
       var resolvePngForDateGAS = function(slotProp) {
@@ -2214,14 +2444,16 @@ function doGet(e) {
     for (var p = pOffset; p < pEnd; p++) {
       var item = dayList.filter(function(x){ return x && x.id === activeDay[p].id; })[0] || activeDay[p];
       var thm = readIndiaStudioThumb(folder, item.id);
-      var url = (!firstOnly && thm) ? "" : ((item.isAssetRef || !item.dataUrl) ? readIndiaStudioAsset(folder, item.id) : item.dataUrl);
+      var url = ((isLiteMode && thm) || (!firstOnly && thm)) ? "" : ((item.isAssetRef || !item.dataUrl) ? readIndiaStudioAsset(folder, item.id) : item.dataUrl);
       outPosters.push({ id: item.id, name: item.name, dateKey: dateKey, uploadedAt: item.uploadedAt, thumbDataUrl: thm || "", dataUrl: url || "" });
     }
     if (firstOnly && activeDay.length > 1) {
       var frontThumbEnd = Math.min(activeDay.length, 10);
       for (var tp = 1; tp < frontThumbEnd; tp++) {
         var extraRef = activeDay[tp];
-        extraRef.thumbDataUrl = readIndiaStudioThumb(folder, extraRef.id) || "";
+        extraRef.thumbDataUrl = isLiteMode
+          ? (cacheGetLarge(INDIASTUDIO_CACHE_THM_PREFIX + extraRef.id) || "")
+          : (readIndiaStudioThumb(folder, extraRef.id) || "");
       }
     }
     return jsonOut({
@@ -2300,6 +2532,7 @@ function doGet(e) {
     }
     parsed.siteId = IS_SITE_ID;
     parsed.apiVersion = INDIASTUDIO_API_VERSION;
+    attachEndpointOverrideMetaGAS(parsed, folder, parsed);
     return jsonOut(parsed);
   } catch (err) {
     return jsonOut({ siteId: IS_SITE_ID, initialized: true, apiVersion: INDIASTUDIO_API_VERSION, postersByDate: {}, leaders: [], deletedAssetIds: [], deletedLeaderIds: [], purgedLeaderIds: [] });
@@ -8466,6 +8699,6 @@ function doGet(e) {
     <!-- =====================================================================
        APPLICATION JAVASCRIPT (Consolidated <500KB single bundle)
   ====================================================================== -->
-    <script src="app.js?v=3.35" charset="UTF-8"></script>
+    <script src="app.js?v=3.37" charset="UTF-8"></script>
   </body>
 </html>

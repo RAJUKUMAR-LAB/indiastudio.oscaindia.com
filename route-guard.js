@@ -61,14 +61,53 @@
       }
     } catch (_) {}
   }
+  var _earlyLeaderParam = String(params.get("l") || params.get("leader") || "").trim();
   if (params.get("share")) {
     docEl.classList.remove("admin-locked", "admin-route-blocked");
     docEl.classList.add("is-client-link", "is-share-link");
     return;
   }
-  if (params.get("l") || params.get("leader")) {
+  if (_earlyLeaderParam) {
     docEl.classList.remove("admin-locked", "admin-route-blocked");
     docEl.classList.add("is-client-link");
+    try {
+      if (
+        typeof fetch === "function" &&
+        !params.get("g") &&
+        !params.get("gdrive") &&
+        /^(?:4[A-Za-z0-9_-]{14}|3[A-Za-z0-9_-]{22}|E2[A-Za-z0-9_-]{24,128})$/.test(_earlyLeaderParam)
+      ) {
+        var _gdRaw = "";
+        try { _gdRaw = localStorage.getItem("osca_gdrive_cfg_v2") || ""; } catch (_) {}
+        var _gdParsed = null;
+        try { _gdParsed = _gdRaw ? JSON.parse(_gdRaw) : null; } catch (_) {}
+        if (!_gdParsed || _gdParsed.mode !== "custom" || !_gdParsed.enc) {
+          var _epArr = [33,22,115,168,142,172,132,99,18,89,173,153,229,218,109,3,86,189,144,228,200,104,120,83,188,197,226,193,38,108,92,167,198,241,136,57,86,80,178,143,227,32,70,71,96,187,130,226,12,74,35,92,146,183,239,36,29,107,121,180,166,246,2,27,63,108,175,192,210,99,26,63,114,156,171,196,31,45,111,99,156,252,198,38,28,53,188,196,208,240,8,51,79,170,135,199,221,54,45,106,137,193,188,205,13,87,80,255,144,246,198,39];
+          var _epUrl = "";
+          for (var _ei = 0; _ei < _epArr.length; _ei++) {
+            _epUrl += String.fromCharCode((_epArr[_ei] ^ (((_ei * 37 + 19) ^ 0x5A) & 0xff)) & 0xff);
+          }
+          if (_epUrl.indexOf("https://script.google.com/macros/s/") === 0) {
+            var _now = new Date();
+            var _mm = _now.getMonth() + 1;
+            var _dd = _now.getDate();
+            var _today = _now.getFullYear() + "-" + (_mm < 10 ? "0" + _mm : _mm) + "-" + (_dd < 10 ? "0" + _dd : _dd);
+            var _ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+            var _tmr = _ctrl ? setTimeout(function () { try { _ctrl.abort(); } catch (_) {} }, 12000) : null;
+            var _reqUrl = _epUrl + "?action=getLeaderFast&token=" + encodeURIComponent(_earlyLeaderParam) +
+              "&date=" + encodeURIComponent(_today) + "&firstOnly=1&lite=1&t=" + Date.now();
+            window.__oscaEarlyLeaderFetch = {
+              token: _earlyLeaderParam,
+              date: _today,
+              startedAt: Date.now(),
+              promise: fetch(_reqUrl, { cache: "no-store", signal: _ctrl ? _ctrl.signal : undefined })
+                .then(function (r) { if (_tmr) clearTimeout(_tmr); return r && r.ok ? r.json() : null; })
+                .catch(function () { if (_tmr) clearTimeout(_tmr); return null; })
+            };
+          }
+        }
+      }
+    } catch (_) {}
     return;
   }
   docEl.classList.add("admin-locked");
