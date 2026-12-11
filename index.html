@@ -25,7 +25,7 @@
     <link rel="dns-prefetch" href="https://script.googleusercontent.com" />
 
     <!-- PWA App Manifest & Direct Official OSCA INDIA Icons -->
-    <link rel="manifest" href="manifest.webmanifest?v=3.37" />
+    <link rel="manifest" href="manifest.webmanifest?v=3.38" />
     <link
       rel="icon"
       type="image/png"
@@ -49,14 +49,14 @@
     />
 
     <!-- Instant Route Guard + Early Prefetch: Zero Admin Flash & Sub-2s Leader Load -->
-    <script src="route-guard.js?v=3.37" charset="UTF-8"></script>
+    <script src="route-guard.js?v=3.38" charset="UTF-8"></script>
 
     <!-- Parallel Preload of Core Bundle & Styles -->
-    <link rel="preload" href="styles.css?v=3.37" as="style" />
-    <link rel="preload" href="app.js?v=3.37" as="script" />
+    <link rel="preload" href="styles.css?v=3.38" as="style" />
+    <link rel="preload" href="app.js?v=3.38" as="script" />
 
     <!-- Custom Styles & Animations -->
-    <link rel="stylesheet" href="styles.css?v=3.37" />
+    <link rel="stylesheet" href="styles.css?v=3.38" />
 
     <!-- Preconnect / DNS Prefetch for CDN Assets -->
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
@@ -3519,33 +3519,6 @@ function doGet(e) {
               class="text-[11px] text-slate-400 mt-1"
             >
               Protected • 3 wrong attempts = 1 Hour Lock (then 3x escalation)
-            </p>
-          </div>
-
-          <div
-            id="admin-tamper-alert"
-            class="hidden rounded-2xl bg-red-950/75 border border-red-500/60 p-5 text-center space-y-3 mb-4"
-          >
-            <div
-              class="w-12 h-12 mx-auto rounded-full bg-red-500/20 border border-red-400/35 text-red-400 flex items-center justify-center text-xl"
-            >
-              <i class="fa-solid fa-shield-halved"></i>
-            </div>
-            <p
-              class="text-xs font-extrabold uppercase tracking-wider text-red-300"
-            >
-              Private Portal • Encrypted Access Link Required
-            </p>
-            <p
-              id="admin-tamper-reason"
-              class="text-xs text-red-100/90 leading-relaxed"
-            >
-              यह पोर्टल सुरक्षित है। बिना अधिकृत एन्क्रिप्टेड लिंक के या URL
-              एडिट करने पर एक्सेस पूरी तरह ब्लॉक है।
-            </p>
-            <p class="text-[11px] text-slate-400">
-              केवल अधिकृत पर्सनल एन्क्रिप्टेड लिंक के माध्यम से ही यह वेबसाइट
-              खुल सकती है।
             </p>
           </div>
 
@@ -8565,51 +8538,6 @@ function doGet(e) {
                 </select>
               </div>
 
-              <!-- Toggle 4: Strict Admin URL Tamper Guard -->
-              <div class="py-2.5 space-y-2.5">
-                <label
-                  class="flex items-center justify-between gap-3 cursor-pointer"
-                >
-                  <div class="min-w-0">
-                    <p class="text-xs font-bold text-slate-100">
-                      Require Encrypted Admin Link (?a=) &amp; Block Bare URL /
-                      Edits
-                    </p>
-                    <p class="text-[11px] text-slate-400">
-                      Blocks bare main domain (/) &amp; any edited URL — Admin
-                      Vault opens ONLY with a valid encrypted ?a= link.
-                    </p>
-                  </div>
-                  <input
-                    id="adm-tog-url-guard"
-                    type="checkbox"
-                    checked
-                    class="sr-only peer"
-                  />
-                  <div
-                    class="w-11 h-6 bg-slate-700 peer-checked:bg-emerald-500 rounded-full relative transition shrink-0 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"
-                  ></div>
-                </label>
-                <div class="flex flex-wrap items-center gap-2 pl-1">
-                  <button
-                    type="button"
-                    onclick="copySecuredAdminLink()"
-                    class="app-tap px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-[11px] font-bold transition flex items-center gap-1.5"
-                  >
-                    <i class="fa-solid fa-copy"></i>
-                    <span>Copy Encrypted Admin Link (?a=)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onclick="rotateAdminLinkSecret()"
-                    class="app-tap px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-[11px] font-bold transition flex items-center gap-1.5"
-                  >
-                    <i class="fa-solid fa-arrows-rotate"></i>
-                    <span>Generate New Link (Invalidate Old)</span>
-                  </button>
-                </div>
-              </div>
-
               <!-- Toggle 5: Media Anti-Download / Long-Press / Right-Click Shield -->
               <label
                 class="py-2.5 flex items-center justify-between gap-3 cursor-pointer"
@@ -8699,6 +8627,6 @@ function doGet(e) {
     <!-- =====================================================================
        APPLICATION JAVASCRIPT (Consolidated <500KB single bundle)
   ====================================================================== -->
-    <script src="app.js?v=3.37" charset="UTF-8"></script>
+    <script src="app.js?v=3.38" charset="UTF-8"></script>
   </body>
 </html>

@@ -360,7 +360,7 @@ function getDefaultAdminSecurityConfig() {
     baseLockMinutes: 60,
     idleAutoLockEnabled: true,
     idleTimeoutMinutes: 30,
-    urlTamperGuardEnabled: true,
+    urlTamperGuardEnabled: false,
     mediaCopyShieldEnabled: true,
     showLockPolicySubtitle: true,
     updatedAt: 0,
@@ -387,7 +387,7 @@ function normalizeAdminSecurityConfig(raw) {
     baseLockMinutes: baseMin,
     idleAutoLockEnabled: raw.idleAutoLockEnabled !== false,
     idleTimeoutMinutes: idleMin,
-    urlTamperGuardEnabled: raw.urlTamperGuardEnabled !== false,
+    urlTamperGuardEnabled: false,
     mediaCopyShieldEnabled: raw.mediaCopyShieldEnabled !== false,
     showLockPolicySubtitle: raw.showLockPolicySubtitle !== false,
     updatedAt: Number(raw.updatedAt) || 0,
@@ -460,77 +460,25 @@ function verifyAdminLinkToken(rawTok) {
 }
 let adminRouteTamperedState = { blocked: false, reason: "", pendingRemoteCheck: false };
 function validateAdminRouteSecurity(options = {}) {
-  const params = new URLSearchParams(window.location.search);
-  if (params.get("share") || params.get("l") || params.get("leader")) {
-    adminRouteTamperedState = { blocked: false, reason: "", pendingRemoteCheck: false };
+  adminRouteTamperedState = { blocked: false, reason: "", pendingRemoteCheck: false };
+  if (typeof document !== "undefined" && document.documentElement) {
     document.documentElement.classList.remove("admin-route-blocked");
-    return adminRouteTamperedState;
   }
-  const secCfg = getAdminSecurityConfig();
-  if (secCfg.urlTamperGuardEnabled === false) {
-    adminRouteTamperedState = { blocked: false, reason: "", pendingRemoteCheck: false };
-    document.documentElement.classList.remove("admin-route-blocked");
-    const tamperElOff = document.getElementById("admin-tamper-alert");
-    if (tamperElOff) tamperElOff.classList.add("hidden");
-    return adminRouteTamperedState;
-  }
-  const pName = window.location.pathname || "/";
-  const hashStr = window.location.hash || "";
-  const allowedKeys = new Set(["view", "gdrive", "g", "a"]);
-  let reason = "";
-  let pendingRemote = false;
-  const aParam = String(params.get("a") || "").trim();
-  if (!/^\/(?:index\.html)?$/i.test(pName)) {
-    reason = "Unauthorized path detected in portal URL.";
-  } else if (hashStr.length > 0) {
-    reason = "Unexpected URL fragment (#) is not permitted.";
-  } else if (!aParam) {
-    reason = "Encrypted Access Link (?a=) is required. Direct access to bare main URL is blocked.";
-  } else {
-    for (const [k, v] of params.entries()) {
-      if (!allowedKeys.has(k)) { reason = `Unauthorized parameter "${k}" detected.`; break; }
-      if (k === "view" && v !== "leaders") { reason = `Invalid view parameter "${v}".`; break; }
-      if (k === "gdrive" && !/^(?:https:\/\/script\.google\.com\/(?:a\/[^\/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec|http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/[^\s]*)$/i.test(v)) { reason = "Modified or untrusted Sync URL detected."; break; }
-      if (k === "g" && (!/^[A-Za-z0-9_-]{20,512}$/.test(v) || (v.startsWith("GE2") && typeof __oscaDriveVault !== "undefined" && !__oscaDriveVault.isValidToken(v)))) { reason = "Modified or untrusted Sync token detected."; break; }
-      if (k === "a" && !verifyAdminLinkToken(v)) {
-        const hasLocalCfg = (() => { try { return Boolean(localStorage.getItem(ADMIN_SEC_CFG_LS_KEY)); } catch (_) { return false; } })();
-        if (options.allowPendingRemote && !hasLocalCfg && typeof __oscaDriveVault !== "undefined" && __oscaDriveVault.isConnected() && (/^A5[A-Za-z0-9_-]{14}$/.test(v) || /^A1[A-Za-z0-9_-]{24,64}$/.test(v))) {
-          pendingRemote = true;
-        } else {
-          reason = "Encrypted Admin Link signature (?a=) is invalid or edited.";
-        }
-        break;
-      }
-    }
-  }
-  if (reason || pendingRemote) {
-    adminRouteTamperedState = { blocked: true, reason: reason || "Verifying encrypted Admin key...", pendingRemoteCheck: pendingRemote };
-    try { sessionStorage.removeItem("osca_admin_unlocked"); sessionStorage.removeItem("osca_admin_token"); sessionStorage.removeItem("osca_admin_last_active"); } catch (_) {}
-    document.documentElement.classList.add("admin-locked", "admin-route-blocked");
-    const tamperEl = document.getElementById("admin-tamper-alert");
-    const tamperMsgEl = document.getElementById("admin-tamper-reason");
-    if (tamperEl) tamperEl.classList.remove("hidden");
-    if (tamperMsgEl) tamperMsgEl.textContent = pendingRemote ? "Verifying encrypted Admin key..." : `${reason} URL edit karne par access blocked rehta hai.`;
-  } else {
-    adminRouteTamperedState = { blocked: false, reason: "", pendingRemoteCheck: false };
-    document.documentElement.classList.remove("admin-route-blocked");
-    const tamperEl = document.getElementById("admin-tamper-alert");
-    if (tamperEl) tamperEl.classList.add("hidden");
-  }
+  const tamperEl = typeof document !== "undefined" ? document.getElementById("admin-tamper-alert") : null;
+  if (tamperEl) tamperEl.classList.add("hidden");
   return adminRouteTamperedState;
 }
 function openVerifiedRootAdminUrl() {
-  showToast("Encrypted Admin Link (?a=) required to access Admin Vault.", "error");
+  window.location.href = getBasePortalUrl();
 }
 function buildEncryptedAdminPortalUrl() {
   const u = new URL(getBasePortalUrl());
   u.search = "";
   u.hash = "";
-  u.searchParams.set("a", generateAdminLinkToken());
   return u.toString();
 }
 function copySecuredAdminLink() {
-  if (!isAdminUnlocked()) { showToast("Unlock Admin first to copy Encrypted Admin Link.", "error"); return; }
+  if (!isAdminUnlocked()) { showToast("Unlock Admin first to copy Admin Portal Link.", "error"); return; }
   const linkStr = buildEncryptedAdminPortalUrl();
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(linkStr).catch(() => {});
@@ -538,7 +486,7 @@ function copySecuredAdminLink() {
     const tmp = document.createElement("input");
     tmp.value = linkStr; document.body.appendChild(tmp); tmp.select(); document.execCommand("copy"); tmp.remove();
   }
-  showToast("Compact Encrypted Admin Link (?a=) copied! Bare URL stays blocked.", "success");
+  showToast("Admin Portal Link copied!", "success");
 }
 async function rotateAdminLinkSecret() {
   if (!isAdminUnlocked()) { showToast("Unlock Admin first to rotate Admin link.", "error"); return; }
@@ -1341,7 +1289,6 @@ setVal("adm-sel-max-attempts", cfg.maxFailedAttempts);
 setVal("adm-sel-base-lock", cfg.baseLockMinutes);
 setChk("adm-tog-idle-lock", cfg.idleAutoLockEnabled);
 setVal("adm-sel-idle-mins", cfg.idleTimeoutMinutes);
-setChk("adm-tog-url-guard", cfg.urlTamperGuardEnabled);
 setChk("adm-tog-media-shield", cfg.mediaCopyShieldEnabled);
 setChk("adm-tog-lock-hint", cfg.showLockPolicySubtitle);
 const modal = document.getElementById("admin-security-settings-modal");
@@ -1445,7 +1392,7 @@ maxFailedAttempts: readNum("adm-sel-max-attempts", 3) === 5 ? 5 : 3,
 baseLockMinutes: readNum("adm-sel-base-lock", 60) === 30 ? 30 : 60,
 idleAutoLockEnabled: readChk("adm-tog-idle-lock", true),
 idleTimeoutMinutes: [15, 30, 60].includes(readNum("adm-sel-idle-mins", 30)) ? readNum("adm-sel-idle-mins", 30) : 30,
-urlTamperGuardEnabled: readChk("adm-tog-url-guard", true),
+urlTamperGuardEnabled: false,
 mediaCopyShieldEnabled: readChk("adm-tog-media-shield", true),
 showLockPolicySubtitle: readChk("adm-tog-lock-hint", true),
 });
@@ -8382,9 +8329,7 @@ const url = new URL(window.location.href);
 url.searchParams.delete("l");
 url.searchParams.delete("leader");
 url.searchParams.delete("view");
-if (isAdminUnlocked() && getAdminSecurityConfig().urlTamperGuardEnabled !== false && !url.searchParams.get("a")) {
-  url.searchParams.set("a", generateAdminLinkToken());
-}
+url.searchParams.delete("a");
 window.history.replaceState({}, "", url.toString());
 document.getElementById("client-view").classList.add("hidden");
 document.getElementById("client-preview-exit").classList.add("hidden");
@@ -8412,7 +8357,6 @@ function openAllLeadersNewTab() { saveStateToDB();
 const url = new URL(getBasePortalUrl());
 url.search = "";
 url.hash = "";
-url.searchParams.set("a", generateAdminLinkToken());
 url.searchParams.set("view", "leaders");
 if (__oscaDriveVault.isConnected() && !__oscaDriveVault.isUsingDefault() && !__oscaDriveVault.isCloudRedirectSynced()) {
 const encG = __oscaDriveVault.exportEncryptedQueryParam();
@@ -8739,7 +8683,6 @@ return;
 const url = new URL(getBasePortalUrl());
 url.search = "";
 url.hash = "";
-url.searchParams.set("a", generateAdminLinkToken());
 if (!__oscaDriveVault.isUsingDefault()) {
 const encG = __oscaDriveVault.exportEncryptedQueryParam();
 if (encG) url.searchParams.set("g", encG);
@@ -8758,7 +8701,7 @@ navigator.clipboard.writeText(linkStr).catch(fallbackCopy);
 } else {
 fallbackCopy();
 }
-showToast("Compact Encrypted Cross-Device Admin Link (?a=) copied!", "success");
+showToast("Cross-Device Admin Portal Link copied!", "success");
 }
 function copyAppsScriptCode() { const el = document.getElementById("apps-script-code");
 el.select();

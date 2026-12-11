@@ -110,22 +110,8 @@
     } catch (_) {}
     return;
   }
+  docEl.classList.remove("admin-route-blocked");
   docEl.classList.add("admin-locked");
-  var allowedKeys = { view: true, gdrive: true, g: true, a: true };
-  var tampered = false;
-  var aVal = String(params.get("a") || "").trim();
-  if (!/^\/(?:index\.html)?$/i.test(pName) || hash.length > 0) tampered = true;
-  if (!aVal) {
-    tampered = true;
-  } else {
-    params.forEach(function (val, key) {
-      if (!allowedKeys[key]) tampered = true;
-      else if (key === "view" && val !== "leaders") tampered = true;
-      else if (key === "gdrive" && !/^(?:https:\/\/script\.google\.com\/(?:a\/[^\/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec|http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/[^\s]*)$/i.test(val)) tampered = true;
-      else if (key === "g" && !/^[A-Za-z0-9_-]{20,512}$/.test(val)) tampered = true;
-      else if (key === "a" && !/^(?:A5[A-Za-z0-9_-]{14}|A1[A-Za-z0-9_-]{24,64})$/.test(val)) tampered = true;
-    });
-  }
   var activeLockUntil = 0;
   try {
     var rawGuard = localStorage.getItem("indstudio_admin_sec_v5") || localStorage.getItem("osca_admin_sec_v2") || "";
@@ -143,9 +129,7 @@
       } catch (_) {}
     }
   }
-  if (secCfg.urlTamperGuardEnabled === false) tampered = false;
-  if (tampered || activeLockUntil > Date.now()) {
+  if (activeLockUntil > Date.now()) {
     wipeOscaSessionUnlocks(secCfg.strictReauthOnRefresh !== false);
   }
-  if (tampered) docEl.classList.add("admin-route-blocked");
 })();
