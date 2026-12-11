@@ -9,7 +9,6 @@ const AUTH_MAX_FAILED_ATTEMPTS = 3;
 const ADMIN_BASE_LOCK_MS = 60 * 60 * 1000; // 1 hour on 3rd failed attempt
 const ADMIN_ESCALATION_MULTIPLIER = 3; // 3x per attempt/round after 3 attempts exhausted
 const ADMIN_MAX_STRIKES = 8;
-const ADMIN_LINK_CIPHER_KEY = "INDIASTUDIO_ADMIN_ROUTE_HMAC_2026_V5";
 const ADMIN_SEC_STORAGE_KEY = "indstudio_admin_sec_v5";
 const ADMIN_SEC_COOKIE_NAME = "indstudio_adm_lk";
 const ADMIN_SEC_CACHE_NAME = "indstudio-sec-guard-v5";
@@ -347,7 +346,6 @@ const num = parseInt(parsed[1], 10);
 if (!num || num < 1) return null;
 return { version: 2, id: String(num), number: num, secret: parsed[2], token: tok };
 }
-const ADMIN_ROUTE_DEFAULT_SECRET = "INDIASTUDIO_ADM_GATE_2026_V5";
 const ADMIN_SEC_CFG_LS_KEY = "osca_admin_sec_cfg_v1";
 function getDefaultAdminSecurityConfig() {
   return {
@@ -418,59 +416,6 @@ function getExpectedAdminPasswordHash() {
   if (custom) return sha256Hex(custom);
   return getAdminSecurityConfig().passwordHash || ADMIN_ACCESS_PASSWORD_HASH;
 }
-function getActiveAdminRouteSecret() {
-  return getAdminSecurityConfig().adminRouteSecret || ADMIN_ROUTE_DEFAULT_SECRET;
-}
-function generateAdminLinkToken() {
-  const saltBytes = new Uint8Array(2);
-  if (typeof crypto !== "undefined" && crypto.getRandomValues) crypto.getRandomValues(saltBytes);
-  else for (let i = 0; i < 2; i++) saltBytes[i] = Math.floor(Math.random() * 256);
-  const saltB64 = bytesToBase64Url(saltBytes);
-  const mac = sha256RawBytes(`${ADMIN_LINK_CIPHER_KEY}|a5|${getActiveAdminRouteSecret()}|${saltB64}`).slice(0, 8);
-  const pkt = new Uint8Array(10);
-  pkt.set(saltBytes, 0);
-  pkt.set(mac, 2);
-  return `A5${bytesToBase64Url(pkt)}`;
-}
-function verifyAdminLinkToken(rawTok) {
-  const tok = String(rawTok || "").trim();
-  const cfg = getAdminSecurityConfig();
-  if (/^A5[A-Za-z0-9_-]{14}$/.test(tok)) {
-    const pkt = base64UrlToBytes(tok.slice(2));
-    if (!pkt || pkt.length !== 10 || bytesToBase64Url(pkt) !== tok.slice(2)) return false;
-    const saltB64 = bytesToBase64Url(pkt.slice(0, 2));
-    const macGot = pkt.slice(2, 10);
-    const expMac = sha256RawBytes(`${ADMIN_LINK_CIPHER_KEY}|a5|${cfg.adminRouteSecret || ADMIN_ROUTE_DEFAULT_SECRET}|${saltB64}`).slice(0, 8);
-    let diff5 = 0;
-    for (let i = 0; i < 8; i++) diff5 |= macGot[i] ^ expMac[i];
-    return diff5 === 0;
-  }
-  if (!cfg.adminRouteSecret && /^A1[A-Za-z0-9_-]{24,64}$/.test(tok)) {
-    const body = tok.slice(2);
-    if (body.length < 24) return false;
-    const saltB64 = body.slice(0, 6);
-    const macGotB64 = body.slice(6);
-    const expMac = bytesToBase64Url(sha256RawBytes(`${ADMIN_LINK_CIPHER_KEY}|${getExpectedAdminPasswordHash()}|${saltB64}`).slice(0, 14));
-    if (macGotB64.length !== expMac.length) return false;
-    let diff = 0;
-    for (let i = 0; i < expMac.length; i++) diff |= macGotB64.charCodeAt(i) ^ expMac.charCodeAt(i);
-    return diff === 0;
-  }
-  return false;
-}
-let adminRouteTamperedState = { blocked: false, reason: "", pendingRemoteCheck: false };
-function validateAdminRouteSecurity(options = {}) {
-  adminRouteTamperedState = { blocked: false, reason: "", pendingRemoteCheck: false };
-  if (typeof document !== "undefined" && document.documentElement) {
-    document.documentElement.classList.remove("admin-route-blocked");
-  }
-  const tamperEl = typeof document !== "undefined" ? document.getElementById("admin-tamper-alert") : null;
-  if (tamperEl) tamperEl.classList.add("hidden");
-  return adminRouteTamperedState;
-}
-function openVerifiedRootAdminUrl() {
-  window.location.href = getBasePortalUrl();
-}
 function buildEncryptedAdminPortalUrl() {
   const u = new URL(getBasePortalUrl());
   u.search = "";
@@ -487,28 +432,6 @@ function copySecuredAdminLink() {
     tmp.value = linkStr; document.body.appendChild(tmp); tmp.select(); document.execCommand("copy"); tmp.remove();
   }
   showToast("Admin Portal Link copied!", "success");
-}
-async function rotateAdminLinkSecret() {
-  if (!isAdminUnlocked()) { showToast("Unlock Admin first to rotate Admin link.", "error"); return; }
-  const prevCfg = getAdminSecurityConfig();
-  const nextSecret = generateRandomBase64UrlToken(12);
-  persistUpdatedAdminSecurityCfg({
-    ...prevCfg,
-    adminRouteSecret: nextSecret,
-  });
-  const newUrl = buildEncryptedAdminPortalUrl();
-  try {
-    const cur = new URL(window.location.href);
-    if (!cur.searchParams.get("l") && !cur.searchParams.get("leader") && !cur.searchParams.get("share")) {
-      const nextParsed = new URL(newUrl);
-      cur.searchParams.set("a", nextParsed.searchParams.get("a") || "");
-      window.history.replaceState({}, "", cur.toString());
-    }
-  } catch (_) {}
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(newUrl).catch(() => {});
-  }
-  showToast("New Encrypted Admin Link generated & copied! Old Admin links are invalidated.", "success");
 }
 let _cachedAdminDeviceFp = "";
 function getAdminDeviceFingerprintHash() {
@@ -758,7 +681,6 @@ function stopAdminLockCountdownTicker() {
 if (adminCountdownTimer) { clearInterval(adminCountdownTimer); adminCountdownTimer = null; }
 }
 function syncAdminSecurityLockUi() {
-const routeCheck = validateAdminRouteSecurity();
 const secCfg = getAdminSecurityConfig();
 const subEl = document.getElementById("admin-lock-policy-subtitle");
 if (subEl) {
@@ -778,13 +700,6 @@ const stageWarnEl = document.getElementById("admin-lock-stage-warning");
 const inp = document.getElementById("admin-password-input");
 const btn = document.getElementById("admin-login-submit-btn");
 const errEl = document.getElementById("admin-password-error");
-if (routeCheck.blocked) {
-if (inp) inp.disabled = true;
-if (btn) btn.disabled = true;
-if (banner) banner.classList.add("hidden");
-stopAdminLockCountdownTicker();
-return;
-}
 adminOtherWindowConflict = false;
 const st = getAuthGuardState("admin");
 const remMs = Math.max(0, (Number(st.lockUntil) || 0) - Date.now());
@@ -948,12 +863,10 @@ e.stopPropagation();
 }, true);
 })();
 window.addEventListener("hashchange", () => {
-validateAdminRouteSecurity();
 const p = new URLSearchParams(window.location.search);
 if (!p.get("share")) enforceStrictNavigationSecurity("hashchange");
 });
 window.addEventListener("popstate", () => {
-validateAdminRouteSecurity();
 enforceStrictNavigationSecurity("popstate");
 });
 window.addEventListener("pagehide", () => {
@@ -977,7 +890,6 @@ try { sessionStorage.setItem("osca_admin_last_active", String(Date.now())); } ca
 }
 }
 function isAdminUnlocked() {
-if (validateAdminRouteSecurity().blocked) return false;
 if (getPasswordCooldownRemainingMs("admin") > 0) return false;
 const secCfg = getAdminSecurityConfig();
 const expected = getExpectedAdminPasswordHash();
@@ -1017,10 +929,6 @@ icon.className = "fa-regular fa-eye";
 }
 }
 async function submitAdminPassword(event) { if (event) event.preventDefault();
-if (validateAdminRouteSecurity().blocked) {
-showToast("Modified or invalid Admin URL — access permanently blocked!", "error");
-return;
-}
 if (adminOtherWindowConflict) {
 syncAdminSecurityLockUi();
 showToast("Another Admin window is already active on this device.", "error");
@@ -10478,8 +10386,99 @@ subEl.textContent = `${posters.length} poster(s) from ${formatDisplayDate(dateSt
 if (waBtn) {
 const hiCountText = `${posters.length} पोस्टर`;
 const waText = encodeURIComponent(
-`Created secure share link for ${shareItems.length} selected poster(s)!`,
-"success",);
+`🙏 *OSCA INDIA STUDIO*\n\n📅 *दिनांक:* ${formatDisplayDate(dateStr)}\n🖼️ *चयनित (${hiCountText}):* कृपया नीचे दिए गए लिंक से अपने पोस्टर डाउनलोड करें:\n\n🔗 ${shareUrl}`,
+);
+waBtn.href = `https://wa.me/?text=${waText}`;
+}
+const modal = document.getElementById("photo-share-modal");
+if (modal) {
+modal.classList.remove("hidden");
+modal.classList.add("flex");
+}
+showToast(`Created secure share link for ${shareItems.length} selected poster(s)!`, "success");
+}
+function closePhotoShareModal() { activeCreatedShareContext = null;
+const modal = document.getElementById("photo-share-modal");
+if (modal) { modal.classList.add("hidden");
+modal.classList.remove("flex");
+}
+}
+async function copySelectedPhotoShareLink() { const input = document.getElementById("photo-share-link-input");
+if (!input || !input.value) return;
+try { await navigator.clipboard.writeText(input.value);
+showToast("Selected share link copied!", "success");
+} catch (_) { input.select();
+document.execCommand("copy");
+showToast("Selected share link copied!", "success");
+}
+}
+function openSelectedPhotoSharePreview() { const input = document.getElementById("photo-share-link-input");
+if (!input || !input.value) return;
+window.open(input.value, "_blank", "noopener,noreferrer");
+}
+async function openPhotoLightbox(sourceType, dateOrShareKey, itemId) { const modal = document.getElementById("photo-lightbox-modal");
+const imgEl = document.getElementById("photo-lightbox-img");
+const loadingEl = document.getElementById("photo-lightbox-loading");
+const titleEl = document.getElementById("photo-lightbox-title");
+const dlBtn = document.getElementById("photo-lightbox-download-btn");
+if (!modal || !imgEl) return;
+let targetItem = null;
+if (sourceType === "share" && activeShareState) { targetItem = (activeShareState.items || []).find((it) => it.id === itemId);
+} else { targetItem = (appState.postersByDate[dateOrShareKey] || []).find((it) => it.id === itemId,);
+}
+if (!targetItem) return;
+const isShareCtx = sourceType === "share" || Boolean(activeShareState);
+activeLightboxAsset = { sourceType, dateOrShareKey, item: targetItem };
+if (titleEl) { titleEl.textContent = targetItem.name || (isShareCtx ? "फुल क्वालिटी पोस्टर" : "Full Resolution Photo");
+}
+const thumbOrReady = getDisplayPosterSrc(targetItem);
+if (thumbOrReady) { imgEl.src = thumbOrReady;
+} else { imgEl.removeAttribute("src");
+}
+if (loadingEl) {
+loadingEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-2"></i> ${
+isShareCtx ? "ओरिजिनल क्वालिटी लोड हो रही है..." : "Loading original quality..."
+}`;
+}
+if (dlBtn) {
+dlBtn.innerHTML = `<i class="fa-solid fa-download"></i> ${
+isShareCtx ? "ओरिजिनल डाउनलोड करें" : "Download Original"
+}`;
+dlBtn.onclick = () => downloadSinglePhotoFromLightbox();
+}
+const editLbBtn = document.getElementById("photo-lightbox-edit-btn");
+if (editLbBtn) { const canEditLb = typeof canUseAdminStudioEditor === "function" && canUseAdminStudioEditor() && sourceType === "date" && !isShareCtx;
+editLbBtn.classList.toggle("hidden", !canEditLb);
+}
+modal.classList.remove("hidden");
+modal.classList.add("flex");
+if (!targetItem.dataUrl || targetItem.isAssetRef) { if (loadingEl) loadingEl.classList.remove("hidden");
+const fullUrl = sourceType === "share" ? await fetchShareAsset(dateOrShareKey, itemId, false)
+: await ensurePosterOriginalLoaded(targetItem);
+if (activeLightboxAsset && activeLightboxAsset.item && activeLightboxAsset.item.id === itemId && fullUrl) { targetItem.dataUrl = fullUrl;
+delete targetItem.isAssetRef;
+imgEl.src = getRenderSrc(fullUrl);
+}
+if (loadingEl) loadingEl.classList.add("hidden");
+} else if (loadingEl) { loadingEl.classList.add("hidden");
+}
+}
+function closePhotoLightbox() { const modal = document.getElementById("photo-lightbox-modal");
+if (modal) { modal.classList.add("hidden");
+modal.classList.remove("flex");
+}
+activeLightboxAsset = null;
+}
+`🙏 *OSCA INDIA STUDIO*\n\n📅 *दिनांक:* ${formatDisplayDate(dateStr)}\n🖼️ *चयनित (${hiCountText}):* कृपया नीचे दिए गए लिंक से अपने पोस्टर डाउनलोड करें:\n\n🔗 ${shareUrl}`,
+);
+waBtn.href = `https://wa.me/?text=${waText}`;
+}
+const modal = document.getElementById("photo-share-modal");
+if (modal) {
+modal.classList.remove("hidden");
+modal.classList.add("flex");
+}
+showToast(`Created secure share link for ${shareItems.length} selected poster(s)!`, "success");
 }
 function closePhotoShareModal() { activeCreatedShareContext = null;
 const modal = document.getElementById("photo-share-modal");
@@ -13521,10 +13520,9 @@ const params = new URLSearchParams(window.location.search);
 const shareParam = params.get("share");
 const sharedLeaderParam = params.get("l") || params.get("leader");
 const viewModeParam = params.get("view");
-let routeGuardCheck = (!shareParam && !sharedLeaderParam) ? validateAdminRouteSecurity({ allowPendingRemote: true }) : { blocked: false, pendingRemoteCheck: false };
 if (!shareParam && !sharedLeaderParam) { syncAdminSecurityLockUi(); }
-const urlGShort = (!routeGuardCheck.blocked || routeGuardCheck.pendingRemoteCheck) ? params.get("g") : null;
-const urlGdrive = (!routeGuardCheck.blocked || routeGuardCheck.pendingRemoteCheck) ? params.get("gdrive") : null;
+const urlGShort = params.get("g");
+const urlGdrive = params.get("gdrive");
 const adoptedUrlParam = (urlGShort || urlGdrive) ? __oscaDriveVault.adoptIncomingParam(urlGdrive, urlGShort) : false;
 runOneTimeSiteIsolationMigration();
 await loadStateFromDB();
@@ -13547,9 +13545,6 @@ syncAdminSecurityLockUi();
 }
 }
 } catch (_) {}
-}
-if (!shareParam && !sharedLeaderParam) {
-  routeGuardCheck = validateAdminRouteSecurity({ allowPendingRemote: false });
 }
 if (adoptedUrlParam || urlGdrive || urlGShort) { const cleanUrl = new URL(window.location.href);
 cleanUrl.searchParams.delete("gdrive");
@@ -13613,10 +13608,10 @@ if (driveOk && activeClientLeaderId) {
 }
 } else { enterInvalidLeaderLinkView();
 }
-} else if (routeGuardCheck.blocked || !isAdminUnlocked()) { document.documentElement.classList.add("admin-locked");
+} else if (!isAdminUnlocked()) { document.documentElement.classList.add("admin-locked");
 syncAdminSecurityLockUi();
 setTimeout(() => { const pwdInput = document.getElementById("admin-password-input");
-if (pwdInput && !pwdInput.disabled && !routeGuardCheck.blocked) pwdInput.focus();
+if (pwdInput && !pwdInput.disabled) pwdInput.focus();
 }, 80);
 } else if (viewModeParam === "leaders") { renderCalendar();
 renderLeadersBatch();

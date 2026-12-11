@@ -29,7 +29,7 @@
     <link rel="dns-prefetch" href="https://script.googleusercontent.com" />
 
     <!-- PWA App Manifest & Direct Official OSCA INDIA Icons -->
-    <link rel="manifest" href="manifest.webmanifest?v=3.40" />
+    <link rel="manifest" href="manifest.webmanifest?v=3.41" />
     <link
       rel="icon"
       type="image/png"
@@ -53,14 +53,14 @@
     />
 
     <!-- Instant Route Guard + Early Prefetch: Zero Admin Flash & Sub-2s Leader Load -->
-    <script src="route-guard.js?v=3.40" charset="UTF-8"></script>
+    <script src="route-guard.js?v=3.41" charset="UTF-8"></script>
 
     <!-- Parallel Preload of Core Bundle & Styles -->
-    <link rel="preload" href="styles.css?v=3.40" as="style" />
-    <link rel="preload" href="app.js?v=3.40" as="script" />
+    <link rel="preload" href="styles.css?v=3.41" as="style" />
+    <link rel="preload" href="app.js?v=3.41" as="script" />
 
     <!-- Custom Styles & Animations -->
-    <link rel="stylesheet" href="styles.css?v=3.40" />
+    <link rel="stylesheet" href="styles.css?v=3.41" />
 
     <!-- Preconnect / DNS Prefetch for CDN Assets -->
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
@@ -3636,7 +3636,7 @@ function doGet(e) {
                 class="rounded-xl bg-slate-900/75 border border-slate-800 py-1.5 px-1 flex items-center justify-center gap-1"
               >
                 <i class="fa-solid fa-shield text-emerald-400 text-[9px]"></i>
-                <span>Link Guard</span>
+                <span>Session Lock</span>
               </div>
             </div>
           </div>
@@ -4308,7 +4308,7 @@ function doGet(e) {
             ></div>
 
             <div
-              id="admin-lock-card-header"
+              id="client-lock-card-header"
               class="flex flex-col items-center text-center mb-5"
             >
               <!-- Animated Concentric Security Lock Ring -->
@@ -8637,6 +8637,6 @@ function doGet(e) {
     <!-- =====================================================================
        APPLICATION JAVASCRIPT (Consolidated <500KB single bundle)
   ====================================================================== -->
-    <script src="app.js?v=3.40" charset="UTF-8"></script>
+    <script src="app.js?v=3.41" charset="UTF-8"></script>
   </body>
 </html>
