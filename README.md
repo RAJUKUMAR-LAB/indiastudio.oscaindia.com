@@ -10,7 +10,7 @@ A mobile-first, offline-capable Progressive Web App (PWA) for managing daily `4:
 - `styles.css` — Layout and dark glass UI styles (`content-visibility: auto`, `.aspect-4-5`, safe-area mobile utilities).
 - `tailwind-config.js` — Tailwind CDN theme configuration.
 - `manifest.webmanifest` — PWA web app manifest.
-- `sw.js` — Service Worker (`osca-indiastudio-app-v44`) for app-shell caching while bypassing Google Apps Script API calls and search-verification files.
+- `sw.js` — Service Worker (`osca-indiastudio-app-v45`) for app-shell caching while bypassing Google Apps Script API calls and search-verification files.
 - `CNAME` & `.nojekyll` & `.github/workflows/deploy.yml` — Custom domain (`indiastudio.oscaindia.com`) and GitHub Pages deployment config.
 - `googlef5157d5a05adca06.html` — Google Search Console ownership verification file.
 

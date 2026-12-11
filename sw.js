@@ -1,12 +1,12 @@
-const OSCA_SW_CACHE = "osca-indiastudio-app-v44";
+const OSCA_SW_CACHE = "osca-indiastudio-app-v45";
 const OSCA_CORE_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=3.41",
-  "./app.js?v=3.41",
-  "./route-guard.js?v=3.41",
+  "./styles.css?v=3.42",
+  "./app.js?v=3.42",
+  "./route-guard.js?v=3.42",
   "./tailwind-config.js",
-  "./manifest.webmanifest?v=3.41",
+  "./manifest.webmanifest?v=3.42",
 ];
 
 self.addEventListener("install", (event) => {
